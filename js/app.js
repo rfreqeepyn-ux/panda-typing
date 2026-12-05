@@ -9,7 +9,7 @@
 
   /* ---------- 저장 ---------- */
   const SAVE_KEY = 'pandaTyping.v1';
-  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'pressed', lang: 'ko', sfx: 'on' } };
+  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'pressed', lang: 'ko', sfx: 'on', hand: 'on' } };
   let data = (() => {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -26,9 +26,8 @@
     home: '👆 양손 집게손가락을 <b>F</b>와 <b>J</b>의 볼록한 돌기 위에 올리고 시작해요.',
     top: '☝️ 윗줄을 친 다음엔 손가락이 다시 <b>기본 자리</b>로 돌아와요.',
     bottom: '👇 아랫줄은 손가락을 살짝 <b>굽혀서</b> 쳐요.',
-    num: '🔢 숫자는 멀리 있어요. 천천히 <b>정확하게</b>!',
-    caps: '⇧ 대문자는 <b>반대쪽 손</b> 새끼손가락으로 Shift를 누른 채로 쳐요.',
-    sym: '⇧ 키 위쪽에 작게 있는 기호는 <b>Shift</b>를 누른 채로 쳐요.',
+    caps: '⇧ 대문자는 <b>Shift</b>를 누른 채로 쳐요. 왼쪽·오른쪽 Shift 중 <b>편한 쪽</b>으로!',
+    sym: '🔢 숫자는 그냥, 키 위쪽에 작게 있는 기호는 <b>Shift</b>를 누른 채로 쳐요.',
     words: '␣ 단어 사이에는 <b>엄지손가락</b>으로 스페이스!',
     sent: '✍️ 대문자, 띄어쓰기, 마침표까지 <b>꼼꼼하게</b>!',
     explore: '🔍 화면 속 키를 <b>마우스로 눌러도</b> 이름을 알려 줘요.',
@@ -161,39 +160,62 @@
     $('#q-voice').title = '읽어주기: ' + (v === 'pressed' ? '누른 키' : v === 'next' ? '다음 글자' : '끄기');
     $('#q-lang').textContent = S().lang === 'ko' ? '한' : 'En';
     $('#q-sfx').classList.toggle('off', S().sfx !== 'on');
+    $('#q-hand').classList.toggle('off', S().hand !== 'on');
+    $('#q-hand').title = '손 알려주기: ' + (S().hand === 'on' ? '켜기' : '끄기');
   }
 
-  function setSetting(key, value, announce = true) {
+  function setSetting(key, value) {
     S()[key] = value;
     save();
     renderSettings();
     if (key === 'lang') {
       Sound.setLang(value);
       if (mode === 'practice' && run) $('#tc-name').textContent = nameOf(run.text[run.pos]);
-      if (announce && S().voice !== 'off') Sound.say('a');
     }
-    if (key === 'voice' && announce && value !== 'off') Sound.say('a');
     if (key === 'sfx' && value === 'on') Sound.sfx('ok');
-    if (mode === 'practice' && key === 'voice' && value === 'next' && run) Sound.say(run.text[run.pos]);
+  }
+
+  /* 설정을 바꾼 뒤 들려줄 예시 소리. 말풍선 글을 돌려준다 */
+  function sampleVoice(key) {
+    const ch = mode === 'practice' && run ? run.text[run.pos] : 'a';
+    if ((key === 'voice' || key === 'lang') && S().voice !== 'off') return talk([ch]);
+    if (key === 'hand' && S().hand === 'on') {
+      const fi = fingerForChar(ch);
+      if (run && fi) run.lastFinger = fi.finger;
+      return talk([fi && fingerVoiceKey(fi.finger)]);
+    }
+    return '';
   }
 
   $$('.seg').forEach(seg => seg.addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b) { Sound.unlock(); setSetting(seg.dataset.setting, b.dataset.value); }
+    if (!b) return;
+    Sound.unlock();
+    setSetting(seg.dataset.setting, b.dataset.value);
+    const html = sampleVoice(seg.dataset.setting);
+    if (html) heroSay(html);
   }));
+  function quickSet(key, value, msg) {
+    setSetting(key, value);
+    const html = sampleVoice(key);
+    say(msg + (html ? '<br>' + html : ''));
+  }
   $('#q-voice').addEventListener('click', () => {
     const order = ['pressed', 'next', 'off'];
     const v = order[(order.indexOf(S().voice) + 1) % 3];
-    setSetting('voice', v);
-    say(v === 'pressed' ? '이제 <b>누른 키</b>를 읽어 줄게!' : v === 'next' ? '이제 <b>칠 글자</b>를 미리 읽어 줄게!' : '읽어주기를 껐어.');
+    quickSet('voice', v, v === 'pressed' ? '이제 <b>누른 키</b>를 읽어 줄게!' : v === 'next' ? '이제 <b>칠 글자</b>를 미리 읽어 줄게!' : '읽어주기를 껐어.');
   });
   $('#q-lang').addEventListener('click', () => {
-    setSetting('lang', S().lang === 'ko' ? 'en' : 'ko');
-    say(S().lang === 'ko' ? '한국어로 읽어 줄게!' : 'English voice!');
+    const l = S().lang === 'ko' ? 'en' : 'ko';
+    quickSet('lang', l, l === 'ko' ? '한국어로 읽어 줄게!' : 'English voice!');
   });
   $('#q-sfx').addEventListener('click', () => {
-    setSetting('sfx', S().sfx === 'on' ? 'off' : 'on');
-    say(S().sfx === 'on' ? '효과음 켰어!' : '효과음 껐어.');
+    const v = S().sfx === 'on' ? 'off' : 'on';
+    quickSet('sfx', v, v === 'on' ? '효과음 켰어!' : '효과음 껐어.');
+  });
+  $('#q-hand').addEventListener('click', () => {
+    const v = S().hand === 'on' ? 'off' : 'on';
+    quickSet('hand', v, v === 'on' ? '어느 손으로 칠지 <b>말해 줄게!</b>' : '손 알려주기를 껐어.');
   });
 
   $('#btn-fullscreen').addEventListener('click', () => {
@@ -218,6 +240,36 @@
     b.innerHTML = html;
     restart(b, 'bump');
   }
+  function heroSay(html) {
+    const b = $('#hero-bubble');
+    b.innerHTML = html;
+    restart(b, 'bump');
+  }
+
+  /* ---------- 목소리 + 말풍선 ----------
+     talk(['a', '#f-L5']) → "에이", "왼손 새끼손가락"을 이어서 읽고,
+     판다 말풍선에 넣을 글을 돌려준다. null은 건너뛴다. */
+  function speechHTML(keys) {
+    return keys.map(k => k.startsWith('#f-')
+      ? `<span class="say-hand">✋ ${esc(nameOf(k))}</span>`
+      : `<span class="say-word">“${esc(nameOf(k))}”</span>`).join('<br>');
+  }
+  function talk(keys) {
+    keys = keys.filter(k => k && KEY_NAMES[k]);
+    if (!keys.length) return '';
+    Sound.say(keys);
+    return speechHTML(keys);
+  }
+  /* 다음에 칠 글자의 손가락 말 (손 알려주기가 켜져 있을 때).
+     같은 손가락이 이어지거나 스페이스면 말하지 않는다. force면 항상. */
+  function handHint(ch, force) {
+    if (S().hand !== 'on' || !run) return null;
+    const fi = fingerForChar(ch);
+    if (!fi || !fi.finger) return null;
+    if (!force && (fi.finger === 'T' || fi.finger === run.lastFinger)) return null;
+    if (fi.finger !== 'T') run.lastFinger = fi.finger;
+    return fingerVoiceKey(fi.finger);
+  }
   function setBuddy(state, msg) {
     const img = $('#buddy-img');
     const src = state === 'oops' ? 'img/panda-grumpy.png' : state === 'yay' ? 'img/panda-cheer.png' : buddyIdle;
@@ -227,7 +279,7 @@
     buddyState = state;
     clearTimeout(buddyTimer);
     if (state !== 'idle') {
-      buddyTimer = setTimeout(() => setBuddy('idle', IDLE_LINES[Math.floor(Math.random() * IDLE_LINES.length)]), state === 'oops' ? 1500 : 1800);
+      buddyTimer = setTimeout(() => setBuddy('idle', IDLE_LINES[Math.floor(Math.random() * IDLE_LINES.length)]), state === 'oops' ? 2400 : 1800);
     }
   }
 
@@ -267,6 +319,7 @@
     run = {
       lesson, text: buildLessonText(lesson), pos: 0,
       correct: 0, wrong: 0, start: 0, end: 0, streak: 0, maxStreak: 0, miss: new Set(), els: [],
+      lastFinger: null,
     };
     const play = $('#play');
     play.dataset.mode = 'practice';
@@ -287,7 +340,12 @@
     hideModal();
     showScreen('play');
     setBuddy('idle', '첫 글자를 누르면 시작해요!');
-    if (S().voice === 'next') setTimeout(() => Sound.say(run.text[0]), 250);
+    const r = run;
+    setTimeout(() => {
+      if (run !== r || r.pos !== 0) return;
+      const html = talk([S().voice === 'next' ? r.text[0] : null, handHint(r.text[0], true)]);
+      if (html) say('첫 글자를 누르면 시작해요!<br>' + html);
+    }, 250);
   }
 
   function renderText() {
@@ -334,10 +392,7 @@
     if (!fi) return '';
     if (ch === ' ') return `${fingerHTML('T')}<br>으로 <span class="kc">Space</span>`;
     const cap = `<span class="kc">${esc(keyCapLabel(fi.code))}</span>`;
-    if (fi.shiftCode) {
-      const side = fi.shiftCode === 'ShiftLeft' ? '왼쪽' : '오른쪽';
-      return `${fingerHTML(fi.finger)}<br>${side} <span class="kc">Shift</span> + ${cap}`;
-    }
+    if (fi.shift) return `${fingerHTML(fi.finger)}<br><span class="kc">Shift</span> + ${cap}`;
     return `${fingerHTML(fi.finger)}<br>${cap} 키`;
   }
 
@@ -364,8 +419,9 @@
     const fi = fingerForChar(ch);
     if (!fi) { setFingers([]); return; }
     keyEls[fi.code].classList.add('target');
-    if (fi.shiftCode) keyEls[fi.shiftCode].classList.add('target-shift');
-    setFingers(fi.finger === 'T' ? ['L1', 'R1'] : [fi.finger], fi.shiftFinger ? [fi.shiftFinger] : []);
+    // Shift는 어느 쪽이든 괜찮으니 양쪽 다 표시
+    if (fi.shift) { keyEls.ShiftLeft.classList.add('target-shift'); keyEls.ShiftRight.classList.add('target-shift'); }
+    setFingers(fi.finger === 'T' ? ['L1', 'R1'] : [fi.finger]);
   }
 
   function flashKey(code, ok) {
@@ -409,7 +465,7 @@
       if (b.shift && !a.shift) return `<b>Shift</b>를 누른 채로<br>${kc(keyCapLabel(b.code))} 눌러 봐!`;
       if (!b.shift && a.shift) return capsOn ? '<b>Caps Lock</b>을 꺼 줘!' : '<b>Shift</b>는 떼고 눌러 봐!';
     }
-    return `앗! 그건 ${kc(ch)} 이야.<br>${kc(expect)} 를 찾아봐!`;
+    return `앗! 그건 ${kc(ch)} “${esc(nameOf(ch))}”<br>${kc(expect)} 를 찾아봐!`;
   }
 
   function typeChar(ch, code) {
@@ -423,20 +479,23 @@
       run.correct++;
       run.streak++;
       run.maxStreak = Math.max(run.maxStreak, run.streak);
-      if (voice === 'pressed') Sound.say(ch);
       if (sfxOn) Sound.sfx('ok');
       run.pos++;
       restart($('#walker'), 'hop');
       if (run.pos >= run.text.length) {
+        if (voice === 'pressed') Sound.say(ch);
         markCurrent(); updateTrack(); finish();
         return;
       }
       markCurrent();
       updateTarget();
-      if (voice === 'next') Sound.say(run.text[run.pos]);
+      const next = run.text[run.pos];
+      const html = talk([voice === 'pressed' ? ch : voice === 'next' ? next : null, handHint(next)]);
       if (run.streak % 15 === 0) {
         if (sfxOn) Sound.sfx('combo');
-        setBuddy('yay', `우와! <b>${run.streak}개</b> 연속!`);
+        setBuddy('yay', `우와! <b>${run.streak}개</b> 연속!` + (html ? '<br>' + html : ''));
+      } else if (html) {
+        setBuddy('idle', (buddyState === 'oops' ? '그렇지! ' : '') + html);
       } else if (buddyState === 'oops') {
         setBuddy('idle', '그렇지! 잘했어!');
       }
@@ -444,13 +503,14 @@
       run.wrong++;
       run.streak = 0;
       run.miss.add(run.pos);
-      if (voice === 'pressed') Sound.say(ch);
-      else if (voice === 'next') Sound.say(expect);
       if (sfxOn) Sound.sfx('bad');
+      // 틀리면 칠 글자의 손가락은 꼭 다시 말해 준다
+      const hand = handHint(expect, true);
+      talk([voice === 'pressed' ? ch : voice === 'next' ? expect : null, hand]);
       const cur = run.els[run.pos];
       cur.classList.add('miss');
       restart(cur, 'miss-now');
-      setBuddy('oops', oopsMessage(ch, expect));
+      setBuddy('oops', oopsMessage(ch, expect) + (hand ? '<br>' + speechHTML([hand]) : ''));
     }
     updateStats();
     updateTrack();
@@ -489,7 +549,16 @@
     modalOpenedAt = performance.now();
     setBuddy('yay', '끝까지 했다!');
     if (S().sfx === 'on') Sound.sfx('finish');
-    if (S().voice !== 'off') setTimeout(() => Sound.say(stars === 3 ? '#perfect' : stars === 2 ? '#good' : '#try'), 550);
+    const rb = $('#res-bubble');
+    rb.classList.remove('show');
+    if (S().voice !== 'off') {
+      const r = run;
+      setTimeout(() => {
+        if (run !== r || !$('#result').classList.contains('show')) return;
+        rb.innerHTML = talk([stars === 3 ? '#perfect' : stars === 2 ? '#good' : '#try']);
+        restart(rb, 'show');
+      }, 550);
+    }
     if (stars === 3) confetti();
   }
 
@@ -575,15 +644,10 @@
     $('#tc-how').innerHTML = how || '&nbsp;';
     $$('.key.explored, .key.target-shift').forEach(x => x.classList.remove('explored', 'target-shift'));
     if (keyEls[code]) keyEls[code].classList.add('explored');
-    let fingersOn = [], fingers2 = [];
-    if (k && k.f) fingersOn = k.f === 'T' ? ['L1', 'R1'] : [k.f];
-    if (shifted && k && k.f) {
-      const sc = k.f[0] === 'L' ? 'ShiftRight' : 'ShiftLeft';
-      keyEls[sc].classList.add('target-shift');
-      fingers2 = [k.f[0] === 'L' ? 'R5' : 'L5'];
-    }
-    setFingers(fingersOn, fingers2);
-    if (S().voice !== 'off') Sound.say(name);
+    setFingers(k && k.f ? (k.f === 'T' ? ['L1', 'R1'] : [k.f]) : []);
+    if (shifted) { keyEls.ShiftLeft.classList.add('target-shift'); keyEls.ShiftRight.classList.add('target-shift'); }
+    const hand = S().hand === 'on' && k && k.f ? fingerVoiceKey(k.f) : null;
+    talk([S().voice !== 'off' ? name : null, hand]);
     if (S().sfx === 'on' && S().voice === 'off') Sound.sfx('click');
 
     history.push(display === '␣' ? 'space' : display);
@@ -593,8 +657,9 @@
     for (const d of history) { const s = el('span'); s.textContent = d; h.append(s); }
 
     const shown = display === '␣' ? 'Space' : display;
-    if (history.length % 12 === 0) setBuddy('yay', `벌써 <b>${history.length}개</b>나 눌렀네!`);
-    else setBuddy('idle', `<span class="kc">${esc(shown)}</span> 는<br>“${esc(nameOf(name))}”`);
+    const handLine = hand ? '<br>' + speechHTML([hand]) : '';
+    if (history.length % 12 === 0) setBuddy('yay', `벌써 <b>${history.length}개</b>나 눌렀네!` + handLine);
+    else setBuddy('idle', `<span class="kc">${esc(shown)}</span> 는<br><span class="say-word">“${esc(nameOf(name))}”</span>` + handLine);
   }
 
   function exploreFromEvent(e, code) {
@@ -620,7 +685,9 @@
       else if (SPECIAL[k.code]) explore(SPECIAL[k.code][0], SPECIAL[k.code][1], k.code, false);
     } else if (mode === 'practice') {
       const name = k.base !== undefined ? k.base : k.name;
-      if (name && S().voice !== 'off') Sound.say(name);
+      const hand = S().hand === 'on' && k.f ? fingerVoiceKey(k.f) : null;
+      const html = talk([S().voice !== 'off' ? name : null, hand]);
+      if (html) setBuddy('idle', html);
     }
   }
 

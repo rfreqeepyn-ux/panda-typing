@@ -116,6 +116,15 @@ const KEY_NAME_TABLE = [
   ["#perfect", "p-perfect", "완벽해!", "Perfect!"],
   ["#try", "p-try", "괜찮아, 다시 해 보자!", "It's okay. Let's try again!"],
   ["#combo", "p-combo", "우와, 대단해!", "Wow, amazing!"],
+  ["#f-L5", "f-l5", "왼손 새끼손가락", "left pinky"],
+  ["#f-L4", "f-l4", "왼손 약손가락", "left ring finger"],
+  ["#f-L3", "f-l3", "왼손 가운뎃손가락", "left middle finger"],
+  ["#f-L2", "f-l2", "왼손 집게손가락", "left pointer finger"],
+  ["#f-R2", "f-r2", "오른손 집게손가락", "right pointer finger"],
+  ["#f-R3", "f-r3", "오른손 가운뎃손가락", "right middle finger"],
+  ["#f-R4", "f-r4", "오른손 약손가락", "right ring finger"],
+  ["#f-R5", "f-r5", "오른손 새끼손가락", "right pinky"],
+  ["#f-T", "f-t", "엄지손가락", "thumb"],
 ];
 
 /* 글자 → {id, ko, en} */
@@ -238,19 +247,19 @@ function charFromEvent(e) {
   return e.shiftKey && k.shift ? k.shift : k.base;
 }
 
-/* 글자를 치는 손가락 (Shift가 필요하면 반대손 Shift 정보도) */
+/* 글자를 치는 손가락. shift: Shift가 필요한지 (어느 쪽 Shift든 상관없음) */
 function fingerForChar(ch) {
   const info = CHAR_TO_KEY[ch];
   if (!info) return null;
   const key = KEY_BY_CODE[info.code];
-  const finger = key.f;
-  let shiftCode = null, shiftFinger = null;
-  if (info.shift) {
-    // 반대쪽 손의 Shift
-    if (finger[0] === 'L') { shiftCode = 'ShiftRight'; shiftFinger = 'R5'; }
-    else { shiftCode = 'ShiftLeft'; shiftFinger = 'L5'; }
-  }
-  return { code: info.code, finger, shiftCode, shiftFinger, key };
+  return { code: info.code, finger: key.f, shift: info.shift, key };
+}
+
+/* 손가락 → 읽어줄 말 ('#f-L5' 같은 KEY_NAMES 키) */
+function fingerVoiceKey(f) {
+  if (!f) return null;
+  if (f === 'T' || f === 'L1' || f === 'R1') return '#f-T';
+  return KEY_NAMES['#f-' + f] ? '#f-' + f : null;
 }
 
 /* 키캡에 찍힌 글자 (화면 표시용) */

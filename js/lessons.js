@@ -73,16 +73,7 @@ const CHAPTERS = [
     ],
   },
   {
-    id: 'num', title: '숫자', desc: '맨 윗줄 숫자 키를 찾아가요',
-    img: 'panda-keys', color: '#d4f1d4',
-    lessons: [
-      { id: 'num-l', title: '숫자 1 2 3 4 5', kind: 'drill', keys: '12345', focus: '12345' },
-      { id: 'num-r', title: '숫자 6 7 8 9 0', kind: 'drill', keys: '67890', focus: '67890' },
-      { id: 'num-all', title: '숫자 전체', kind: 'drill', keys: '1234567890', focus: '1234567890', glen: [2, 4] },
-    ],
-  },
-  {
-    id: 'caps', title: '대문자', desc: '반대쪽 손으로 Shift를 꾹!',
+    id: 'caps', title: '대문자', desc: 'Shift를 꾹 누른 채로!',
     img: 'panda-back', color: '#d2e8ff',
     lessons: [
       { id: 'caps-l', title: '왼손 대문자', kind: 'drill', keys: 'ASDFGQWERTZXCVB', focus: 'ASDFGQWERTZXCVB', glen: [1, 2] },
@@ -91,16 +82,16 @@ const CHAPTERS = [
     ],
   },
   {
-    id: 'sym', title: '특수문자', desc: '! @ # 같은 기호를 찾아라',
+    id: 'sym', title: '숫자와 특수문자', desc: '숫자 키와 그 위의 기호를 같이!',
     img: 'panda-box', color: '#e6dcff',
     lessons: [
-      { id: 'sym-1', title: '! @ # $ %', kind: 'drill', keys: '!@#$%', focus: '!@#$%', glen: [1, 2] },
-      { id: 'sym-2', title: '^ & * ( )', kind: 'drill', keys: '^&*()', focus: '^&*()', glen: [1, 2] },
-      { id: 'sym-3', title: '- = _ +', kind: 'drill', keys: '-=_+', focus: '-=_+', glen: [1, 2] },
+      { id: 'sym-1', title: '1~5 와 ! @ # $ %', kind: 'drill', keys: '12345!@#$%', focus: '12345!@#$%', glen: [1, 3] },
+      { id: 'sym-2', title: '6~0 과 ^ & * ( )', kind: 'drill', keys: '67890^&*()', focus: '67890^&*()', glen: [1, 3] },
+      { id: 'sym-3', title: '숫자와 - = _ +', kind: 'drill', keys: '1234567890-=_+', focus: '-=_+', glen: [1, 3] },
       { id: 'sym-4', title: '[ ] { } \\ |', kind: 'drill', keys: '[]{}\\|', focus: '[]{}\\|', glen: [1, 2] },
       { id: 'sym-5', title: '; : \' " ` ~', kind: 'drill', keys: ';:\'"`~', focus: ';:\'"`~', glen: [1, 2] },
       { id: 'sym-6', title: ', . / < > ?', kind: 'drill', keys: ',./<>?', focus: ',./<>?', glen: [1, 2] },
-      { id: 'sym-all', title: '특수문자 전체', kind: 'drill', keys: '!@#$%^&*()-=_+[]{}\\|;:\'"`~,./<>?', focus: '!@#$%^&*()-=_+[]{}\\|;:\'"`~<>?', glen: [1, 3] },
+      { id: 'sym-all', title: '숫자 + 특수문자 전체', kind: 'drill', keys: '1234567890!@#$%^&*()-=_+[]{}\\|;:\'"`~,./<>?', focus: '!@#$%^&*()-=_+[]{}\\|;:\'"`~<>?1234567890', glen: [1, 3] },
     ],
   },
   {

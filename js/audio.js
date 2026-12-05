@@ -63,40 +63,47 @@ const Sound = (() => {
     refreshVoices();
     speechSynthesis.onvoiceschanged = refreshVoices;
   }
-  function ttsSpeak(text, l) {
+  function ttsSpeak(texts, l) {
     if (!window.speechSynthesis) return;
     const v = ttsVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(l));
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    if (v) u.voice = v;
-    u.lang = l === 'ko' ? 'ko-KR' : 'en-US';
-    u.rate = 1.1;
-    speechSynthesis.speak(u);
+    for (const text of texts) {
+      const u = new SpeechSynthesisUtterance(text);
+      if (v) u.voice = v;
+      u.lang = l === 'ko' ? 'ko-KR' : 'en-US';
+      u.rate = 1.1;
+      speechSynthesis.speak(u);
+    }
   }
 
   function stopCurrent() {
-    if (current) { try { current.stop(); } catch (e) {} current = null; }
+    for (const src of current || []) { try { src.stop(); } catch (e) {} }
+    current = null;
   }
 
-  /* 글자(또는 'Enter' 같은 키 이름, '#good' 같은 말)를 읽는다 */
-  function say(key) {
-    const info = KEY_NAMES[key];
-    if (!info) return;
+  /* 글자(또는 'Enter' 같은 키 이름, '#good' 같은 말)를 읽는다.
+     배열을 주면 차례대로 이어서 읽는다. 새로 읽으면 앞의 말은 끊는다. */
+  function say(keys) {
+    const list = (Array.isArray(keys) ? keys : [keys]).map(k => KEY_NAMES[k]).filter(Boolean);
+    if (!list.length) return;
     unlock();
-    const buf = buffers[lang].get(info.id);
-    if (buf && ctx) {
-      stopCurrent();
-      if (window.speechSynthesis) speechSynthesis.cancel();
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(voiceGain);
-      src.start();
-      current = src;
-      src.onended = () => { if (current === src) current = null; };
+    stopCurrent();
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const bufs = list.map(info => buffers[lang].get(info.id));
+    if (ctx && bufs.every(Boolean)) {
+      let t = ctx.currentTime + 0.01;
+      current = bufs.map(buf => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(voiceGain);
+        src.start(t);
+        t += buf.duration + 0.06;
+        return src;
+      });
       return;
     }
     // 아직 못 불러왔거나 실패 → 브라우저 음성으로
-    ttsSpeak(lang === 'ko' ? info.ko : info.en, lang);
+    ttsSpeak(list.map(info => lang === 'ko' ? info.ko : info.en), lang);
   }
 
   /* --- 효과음 --- */

@@ -1,7 +1,8 @@
 ﻿# 키 이름 음성 파일(audio/ko, audio/en)을 Windows 기본 음성으로 만든다.
-# 사용법: powershell -File tools/make-voices.ps1
+# 사용법: powershell -File tools/make-voices.ps1          (전부 다시 만들기)
+#         powershell -File tools/make-voices.ps1 -Missing (없는 파일만 만들기)
 # 필요: Microsoft Heami (한국어), Microsoft Zira (영어) 음성
-param([int]$SampleRate = 22050)
+param([int]$SampleRate = 22050, [switch]$Missing)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Add-Type -AssemblyName System.Speech
@@ -84,9 +85,12 @@ foreach ($v in $voices) {
   $total = 0
   foreach ($r in $rows) {
     $id = $r[1]; $text = $r[$v.col]
+    $path = Join-Path $outDir "$id.wav"
+    if ($Missing -and (Test-Path $path)) { continue }
     if ($v.dir -eq 'ko') { $text = $text -replace '[{}]', '' }
     $rate = if ($id -like 'p-*') { 0 } else { 1 }
-    $ms = [VoiceMaker]::Make($synth, $v.culture, $text, $rate, $SampleRate, (Join-Path $outDir "$id.wav"))
+    $ms = [VoiceMaker]::Make($synth, $v.culture, $text, $rate, $SampleRate, $path)
+    "  {0}/{1}.wav {2}ms" -f $v.dir, $id, $ms
     $total += $ms
   }
   $size = (Get-ChildItem $outDir -Filter *.wav | Measure-Object Length -Sum).Sum
