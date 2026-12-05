@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>판다 타자 교실</title>
+  <meta name="description" content="판다랑 함께 영어 자판(QWERTY)을 처음부터 익히는 타자 연습">
+  <link rel="icon" href="img/panda-wave.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ 처음 화면 ============ -->
+<section id="home" class="screen active">
+  <header class="hero">
+    <div class="hero-text">
+      <div class="logo"><span class="logo-dot"></span>판다 타자 교실</div>
+      <h1>영어 자판,<br>판다랑 처음부터 차근차근!</h1>
+      <p class="sub">키를 누르면 판다가 이름을 읽어 줘요. <b>a</b>는 “에이”, <b>#</b>은 “샵”, <b>}</b>는 “중괄호 닫기”.</p>
+      <div class="hero-buttons">
+        <button class="btn btn-primary btn-big" id="btn-continue">▶ 시작하기</button>
+        <button class="btn btn-soft btn-big" id="btn-explore">🔍 키보드 탐험</button>
+      </div>
+    </div>
+    <div class="hero-panda">
+      <div class="bubble bubble-left" id="hero-bubble">안녕! 나랑 타자 연습하자!</div>
+      <img src="img/panda-wave.png" alt="손 흔드는 판다" class="wiggle">
+    </div>
+  </header>
+
+  <div class="settings card">
+    <div class="set-group">
+      <span class="set-label">🔊 읽어주기</span>
+      <div class="seg" data-setting="voice">
+        <button data-value="pressed">누른 키</button>
+        <button data-value="next">다음 글자</button>
+        <button data-value="off">끄기</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <span class="set-label">🗣️ 목소리</span>
+      <div class="seg" data-setting="lang">
+        <button data-value="ko">한국어</button>
+        <button data-value="en">English</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <span class="set-label">🎵 효과음</span>
+      <div class="seg" data-setting="sfx">
+        <button data-value="on">켜기</button>
+        <button data-value="off">끄기</button>
+      </div>
+    </div>
+    <button class="btn btn-ghost" id="btn-fullscreen">⛶ 전체 화면</button>
+  </div>
+
+  <div class="tips">
+    <div class="tip card">
+      <div class="tip-icon">👆</div>
+      <div><b>F와 J에 볼록한 돌기!</b><br>양손 집게손가락을 돌기 위에 올리면 기본 자리예요.</div>
+    </div>
+    <div class="tip card">
+      <div class="tip-icon">🔤</div>
+      <div><b>한/영 키 걱정 없어요</b><br>한글 상태여도 영어 글자로 알아들어요.</div>
+    </div>
+    <div class="tip card">
+      <div class="tip-icon">🐢</div>
+      <div><b>빠르게보다 정확하게</b><br>키보드를 안 보고 화면만 보는 연습을 해요.</div>
+    </div>
+  </div>
+
+  <h2 class="section-title">단계 고르기</h2>
+  <div class="chapters" id="chapters"></div>
+
+  <footer class="footer">
+    <img src="img/panda-back.png" alt="" class="footer-panda">
+    <span>판다 타자 교실 · 영어(QWERTY) 자판 연습 · 진행 기록은 이 컴퓨터에만 저장돼요</span>
+    <button class="btn btn-ghost btn-small" id="btn-reset">기록 지우기</button>
+  </footer>
+</section>
+
+<!-- ============ 연습 화면 ============ -->
+<section id="play" class="screen" data-mode="practice">
+  <header class="topbar">
+    <button class="btn btn-soft" id="btn-back">← 처음으로</button>
+    <div class="lesson-title"><span class="lesson-num" id="lesson-num">1-1</span><span id="lesson-name">왼손 a s d f</span></div>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">정확도</span><span class="stat-val" id="st-acc">100%</span></div>
+      <div class="stat"><span class="stat-label">타수</span><span class="stat-val" id="st-cpm">0</span></div>
+      <div class="stat"><span class="stat-label">시간</span><span class="stat-val" id="st-time">0:00</span></div>
+    </div>
+    <div class="quick">
+      <button class="btn btn-soft btn-icon" id="q-voice" title="읽어주기">🔊</button>
+      <button class="btn btn-soft btn-icon" id="q-lang" title="목소리 언어">한</button>
+      <button class="btn btn-soft btn-icon" id="q-sfx" title="효과음">🎵</button>
+    </div>
+  </header>
+
+  <div class="track" id="track">
+    <div class="track-bar"><div class="track-fill" id="track-fill"></div></div>
+    <img src="img/panda-side.png" alt="" class="walker" id="walker">
+    <div class="goal" aria-hidden="true">
+      <svg viewBox="0 0 40 60" width="100%" height="100%">
+        <rect x="16" y="4" width="8" height="54" rx="3" fill="#5bb36f"/>
+        <rect x="15" y="18" width="10" height="3" rx="1.5" fill="#3d8a51"/>
+        <rect x="15" y="36" width="10" height="3" rx="1.5" fill="#3d8a51"/>
+        <path d="M24 14 C 34 6, 38 10, 39 4 C 33 6, 28 6, 24 14 Z" fill="#7bcb84"/>
+        <path d="M16 30 C 6 22, 2 26, 1 20 C 7 22, 12 22, 16 30 Z" fill="#7bcb84"/>
+        <path d="M24 44 C 34 38, 37 42, 39 36 C 33 38, 28 38, 24 44 Z" fill="#7bcb84"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="text-box card" id="text-box"></div>
+  <div class="explore-box card" id="explore-box">
+    <div class="explore-hint">아무 키나 눌러 봐! 화면의 키를 마우스로 눌러도 돼요.</div>
+    <div class="history" id="history"></div>
+  </div>
+
+  <div class="play-main">
+    <div class="target-card card" id="target-card">
+      <div class="tc-label" id="tc-label">이번 글자</div>
+      <div class="tc-char" id="tc-char">a</div>
+      <div class="tc-name" id="tc-name">에이</div>
+      <div class="tc-how" id="tc-how"></div>
+    </div>
+
+    <div class="kb-area">
+      <div class="keyboard" id="keyboard"></div>
+      <div class="hands" id="hands"></div>
+    </div>
+
+    <div class="buddy" id="buddy">
+      <div class="bubble bubble-down" id="buddy-bubble">준비됐니?</div>
+      <img id="buddy-img" src="img/panda-stand.png" alt="판다 친구">
+    </div>
+  </div>
+
+  <div class="caps-warn" id="caps-warn">⚠️ Caps Lock이 켜져 있어요! 끄고 연습해요.</div>
+  <div class="play-tip" id="play-tip"></div>
+</section>
+
+<!-- ============ 결과 ============ -->
+<div class="modal" id="result">
+  <div class="modal-card card">
+    <img class="result-panda" id="res-img" src="img/panda-cheer.png" alt="">
+    <h2 id="res-title">완벽해!</h2>
+    <div class="stars" id="res-stars"></div>
+    <div class="result-stats">
+      <div><span>타수</span><b id="res-cpm">0</b></div>
+      <div><span>정확도</span><b id="res-acc">0%</b></div>
+      <div><span>시간</span><b id="res-time">0:00</b></div>
+      <div><span>틀린 횟수</span><b id="res-wrong">0</b></div>
+    </div>
+    <div class="result-new" id="res-new">🎉 최고 기록!</div>
+    <div class="result-buttons">
+      <button class="btn btn-soft btn-big" id="res-retry">↻ 다시 하기 <small>Space</small></button>
+      <button class="btn btn-primary btn-big" id="res-next">다음 단계 ▶ <small>Enter</small></button>
+    </div>
+    <button class="btn btn-ghost" id="res-home">처음 화면으로</button>
+  </div>
+</div>
+
+<!-- 창 밖을 클릭해서 키 입력이 안 들어올 때 -->
+<div class="focus-veil" id="focus-veil">
+  <div class="focus-card card">
+    <img src="img/panda-think.png" alt="">
+    <div>여기를 <b>클릭</b>하면 다시 칠 수 있어요!</div>
+  </div>
+</div>
+
+<script src="js/keys.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
