@@ -429,8 +429,9 @@
       const key = /^[a-z0-9]$/.test(base) ? label : esc(KEY_NAMES[base].ko) + ' ' + label;
       return `<b>Shift</b>를 하나만 누른 채 <b>${key}</b> 키를 누르고 두 키를 떼세요.`;
     }
-    if (run.lesson.chapter.id === 'lines' && run.text[run.pos - 1] === '\t') {
-      return `들여쓴 자리에서 <b>${label}</b> 키를 누르세요.`;
+    if (run.lesson.chapter.id === 'lines') {
+      const spot = run.text[run.pos - 1] === '\t' ? '들여쓴 자리에서' : '색칠된 글자를 보고';
+      return `${spot} <b>${label}</b> 키를 누르세요.`;
     }
     if (run.lesson.id === 'home-fj') return `<b>${ch === 'f' ? '왼손' : '오른손'} 검지</b>로 돌기가 있는 <b>${label}</b> 키를 한 번 누르세요.`;
     if (run.lesson.id === 'home-erase') return `깜빡이는 선이 글자가 들어갈 자리예요. <b>${label}</b> 키를 누르세요.`;
@@ -627,7 +628,11 @@
     if (stars === 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
   }
 
-  function hideModal() { $('#play').inert = false; $('#result').classList.remove('show'); }
+  function hideModal() {
+    $('#play').inert = false;
+    $('#result').classList.remove('show');
+    $$('.confetti').forEach(piece => piece.remove());
+  }
   function nextLesson() {
     if (!run) return goHome();
     const next = ALL_LESSONS[ALL_LESSONS.indexOf(run.lesson) + 1];
@@ -640,7 +645,7 @@
   function confetti() {
     const colors = ['#ff6f91', '#ffbe2e', '#3fa564', '#9fd0ff', '#c9baff', '#2b2a28'];
     for (let i = 0; i < 46; i++) {
-      const p = el('div');
+      const p = el('div', 'confetti');
       const size = 6 + Math.random() * 8;
       Object.assign(p.style, {
         position: 'fixed', zIndex: 70, top: '-20px', left: (Math.random() * 100) + 'vw',
