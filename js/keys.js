@@ -271,3 +271,14 @@ function keyCapLabel(code) {
   if (/^[a-z]$/.test(k.base)) return k.base.toUpperCase();
   return k.base;
 }
+
+/* 연습지에 표시할 편집 키. 읽어주기는 기존 녹음 이름을 그대로 사용한다. */
+const EDIT_KEYS = {
+  '\n': { code: 'Enter', glyph: '↵', tip: 'Enter를 눌러 다음 줄 맨 앞으로 내려가세요.' },
+  '\t': { code: 'Tab', glyph: '→', tip: '왼쪽 Tab을 한 번 눌러 네 칸 들여쓰세요.' },
+  '\b': { code: 'Backspace', glyph: '⌫', tip: 'Backspace를 한 번 눌러 마지막 글자를 지워 보세요.' },
+};
+for (const [char, key] of Object.entries(EDIT_KEYS)) {
+  CHAR_TO_KEY[char] = { code: key.code, shift: false };
+  KEY_NAMES[char] = KEY_NAMES[key.code];
+}

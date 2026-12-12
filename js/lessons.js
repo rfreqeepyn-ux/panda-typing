@@ -36,78 +36,107 @@ const SENTENCES_EASY = [
 const SENTENCES_SYMBOL = [
   '1 + 1 = 2', '10 - 3 = 7', '2 * 4 = 8', 'Wow! I did it!', 'panda@bamboo.zoo',
   '#1 panda', 'I have $5.', '100% happy!', '(^_^)', 'Q&A time', '[panda] {bamboo}',
-  'a < b > c', 'C:\\games\\panda', 'Is it 5:30?', '"Hi!" said Mia.', "Don't stop!",
-  '~ the end ~', 'x_x', 'Score: 99/100', 'a|b|c', 'let x = 10;', 'Yes? No!',
+  'Score: 99/100', 'Is it 5:30?', '"Hi!" said Mia.', "Don't stop!", 'Yes? No!',
 ];
 
-/* 챕터와 단계.
-   kind: drill(글자 섞기) / words / sentences
-   keys: 나올 수 있는 글자, focus: 이번에 새로 배우는 글자 */
+/* 순서가 중요한 연습은 같은 예시로 시작한다. \n은 Enter, \t는 Tab, \b는 Backspace. */
+function sequence(id, title, text, tip) {
+  return { id, title, text, tip, kind: 'sequence' };
+}
+
 const CHAPTERS = [
   {
-    id: 'home', title: '기본 자리', desc: '손가락이 쉬는 집! 여기서 시작해요',
-    img: 'panda-shy', color: '#ffd6de',
+    id: 'home', title: '기본 자리', desc: '키보드 가운데 줄에서 손가락 자리를 익혀요.',
+    sample: 'F J', img: 'panda-keys', color: '#e1f4e7', ink: '#237851',
     lessons: [
-      { id: 'home-l', title: '왼손 a s d f', kind: 'drill', keys: 'asdf', focus: 'asdf', glen: [1, 3] },
-      { id: 'home-r', title: '오른손 j k l ;', kind: 'drill', keys: 'jkl;', focus: 'jkl;', glen: [1, 3] },
+      sequence('home-fj', '처음 만나는 F와 J', 'ffjjfjfj', 'F와 J 키에는 작은 돌기가 있어요. 양손 검지를 하나씩 올려 보세요.'),
+      sequence('home-space', '한 칸 띄우기', 'f j fj jf', '글자 사이의 빈칸은 아래쪽의 가장 긴 키인 Space로 만들어요.'),
+      sequence('home-erase', '한 글자 지우기', 'fj\bffj\bj', 'Backspace를 누르면 깜빡이는 선 바로 왼쪽의 글자가 지워져요.'),
+      { id: 'home-l', title: '왼손 a s d f', kind: 'drill', keys: 'asdf', glen: [1, 2] },
+      { id: 'home-r', title: '오른손 j k l ;', kind: 'drill', keys: 'jkl;', glen: [1, 2] },
       { id: 'home-gh', title: '가운데 g h', kind: 'drill', keys: HOME, focus: 'gh' },
-      { id: 'home-all', title: '기본 자리 전체', kind: 'drill', keys: HOME, focus: HOME },
+      { id: 'home-all', title: '기본 자리 전체', kind: 'drill', keys: HOME },
     ],
   },
   {
-    id: 'top', title: '윗줄', desc: '손가락을 위로 쭉! 다시 집으로',
-    img: 'panda-stand', color: '#ffe7c2',
+    id: 'top', title: '윗줄', desc: '손가락을 위로 뻗었다가 다시 기본 자리로 돌아와요.',
+    sample: 'Q W E R', img: 'panda-stand', color: '#ffefd9', ink: '#94511d',
     lessons: [
       { id: 'top-l', title: '왼손 q w e r t', kind: 'drill', keys: HOME + 'qwert', focus: 'qwert' },
       { id: 'top-r', title: '오른손 y u i o p', kind: 'drill', keys: HOME + 'yuiop', focus: 'yuiop' },
-      { id: 'top-all', title: '윗줄 + 기본 자리', kind: 'drill', keys: HOME + TOP, focus: TOP },
+      { id: 'top-all', title: '윗줄과 기본 자리', kind: 'drill', keys: HOME + TOP, focus: TOP },
     ],
   },
   {
-    id: 'bottom', title: '아랫줄', desc: '손가락을 아래로 살짝 굽혀요',
-    img: 'panda-relax', color: '#fff3b8',
+    id: 'bottom', title: '아랫줄', desc: '손가락을 아래로 살짝 굽혀요.',
+    sample: 'Z X C V', img: 'panda-relax', color: '#e3effe', ink: '#355e9c',
     lessons: [
       { id: 'bot-l', title: '왼손 z x c v b', kind: 'drill', keys: HOME + 'zxcvb', focus: 'zxcvb' },
       { id: 'bot-r', title: '오른손 n m , . /', kind: 'drill', keys: HOME + 'nm,./', focus: 'nm,./' },
-      { id: 'bot-all', title: '알파벳 세 줄 모두', kind: 'drill', keys: LETTERS + ',.', focus: BOTTOM },
+      { id: 'bot-all', title: '알파벳 세 줄 모두', kind: 'drill', keys: LETTERS + ',./', focus: BOTTOM },
     ],
   },
   {
-    id: 'caps', title: '대문자', desc: 'Shift를 꾹 누른 채로!',
-    img: 'panda-back', color: '#d2e8ff',
+    id: 'caps', title: '대문자', desc: 'Shift를 누른 채 글자를 누르고 두 키를 모두 떼요.',
+    sample: 'Shift A', img: 'panda-back', color: '#fce5e8', ink: '#aa4259',
     lessons: [
-      { id: 'caps-l', title: '왼손 대문자', kind: 'drill', keys: 'ASDFGQWERTZXCVB', focus: 'ASDFGQWERTZXCVB', glen: [1, 2] },
-      { id: 'caps-r', title: '오른손 대문자', kind: 'drill', keys: 'HJKLYUIOPNM', focus: 'HJKLYUIOPNM', glen: [1, 2] },
-      { id: 'caps-words', title: '대문자 단어', kind: 'words', list: 'caps', count: 7 },
+      sequence('caps-start', '작은 글자와 큰 글자', 'fF jJ Ff Jj', '소문자를 입력할 때는 Shift에서 손을 떼세요.'),
+      { id: 'caps-l', title: '왼손 대문자', kind: 'drill', keys: 'ASDFGQWERTZXCVB', glen: [1, 2] },
+      { id: 'caps-r', title: '오른손 대문자', kind: 'drill', keys: 'HJKLYUIOPNM', glen: [1, 2] },
+      { id: 'caps-words', title: '대문자가 있는 단어', kind: 'words', list: 'caps', count: 4 },
     ],
   },
   {
-    id: 'sym', title: '숫자와 특수문자', desc: '숫자 키와 그 위의 기호를 같이!',
-    img: 'panda-box', color: '#e6dcff',
+    id: 'sym', title: '숫자와 특수문자', desc: '같은 키에 적힌 아래쪽 숫자와 위쪽 기호를 번갈아 쳐요.',
+    sample: '1 ! @ #', img: 'panda-box', color: '#eee8fc', ink: '#7151a6',
     lessons: [
-      { id: 'sym-1', title: '1~5 와 ! @ # $ %', kind: 'drill', keys: '12345!@#$%', focus: '12345!@#$%', glen: [1, 3] },
-      { id: 'sym-2', title: '6~0 과 ^ & * ( )', kind: 'drill', keys: '67890^&*()', focus: '67890^&*()', glen: [1, 3] },
-      { id: 'sym-3', title: '숫자와 - = _ +', kind: 'drill', keys: '1234567890-=_+', focus: '-=_+', glen: [1, 3] },
-      { id: 'sym-4', title: '[ ] { } \\ |', kind: 'drill', keys: '[]{}\\|', focus: '[]{}\\|', glen: [1, 2] },
-      { id: 'sym-5', title: '; : \' " ` ~', kind: 'drill', keys: ';:\'"`~', focus: ';:\'"`~', glen: [1, 2] },
-      { id: 'sym-6', title: ', . / < > ?', kind: 'drill', keys: ',./<>?', focus: ',./<>?', glen: [1, 2] },
-      { id: 'sym-all', title: '숫자 + 특수문자 전체', kind: 'drill', keys: '1234567890!@#$%^&*()-=_+[]{}\\|;:\'"`~,./<>?', focus: '!@#$%^&*()-=_+[]{}\\|;:\'"`~<>?1234567890', glen: [1, 3] },
+      sequence('sym-numbers', '숫자 1 2 3 4 5 6 7 8 9 0', '12345 67890'),
+      sequence('sym-1', '1 2 3 4 5  와  ! @ # $ %', '1! 2@ 3# 4$ 5% !@#$%'),
+      sequence('sym-2', '6 7 8 9 0  과  ^ & * ( )', '6^ 7& 8* 9( 0) ^&*()'),
+      sequence('sym-3', '빼기와 더하기  - _ = +', '-_ =+ 1-2 3+4 5=5 _'),
+      sequence('sym-4', '괄호와 역슬래시  [ ] { } \\ |', '[] {} \\| [] {} |\\', '역슬래시 키에 원화 기호(₩)가 적힌 키보드도 있어요.'),
+      sequence('sym-5', '콜론과 따옴표  ; : \' " ` ~', ';: \'" `~ ;; :: \'\' "" `` ~~'),
+      sequence('sym-6', '쉼표와 꺾쇠  , . / < > ?', ',< .> /? ,. <> /?'),
+      sequence('sym-all', '숫자와 기호 전체', '12345 67890 !@#$% ^&*() -_=+ [] {} \\| ;: \'" `~ ,./ <>?'),
     ],
   },
   {
-    id: 'words', title: '단어', desc: '진짜 영어 단어를 쳐 봐요',
-    img: 'panda-chef', color: '#ffe0cc',
+    id: 'pairs', title: '괄호와 꺾쇠', desc: '여는 기호를 왼쪽에, 닫는 기호를 오른쪽에 쳐요.',
+    sample: '( ) < >', img: 'panda-think', color: '#fff4ce', ink: '#865b0a',
     lessons: [
-      { id: 'words-easy', title: '짧은 단어', kind: 'words', list: 'easy', count: 8 },
-      { id: 'words-long', title: '긴 단어', kind: 'words', list: 'long', count: 6 },
+      sequence('round', '소괄호  ( )', '() () (1) (2)', 'Shift를 누른 채 9를 누르면 열고 0을 누르면 닫아요.'),
+      sequence('square', '대괄호  [ ]', '[] [] [1] [2]', 'P 오른쪽의 두 키를 차례로 눌러요.'),
+      sequence('curly', '중괄호  { }', '{} {} {1} {2}', '대괄호와 같은 자리예요. 이번엔 Shift도 함께 눌러요.'),
+      sequence('angle', '꺾쇠  < >', '<> <> <1> <2>', 'Shift를 누른 채 쉼표 키로 열고 마침표 키로 닫아요.'),
+      sequence('quotes', '따옴표와 백틱  \' " `', '\'\' "" `` \'a\' "b" `c`', '백틱은 숫자 1 왼쪽, 작은따옴표는 Enter 왼쪽에 있어요.'),
+      sequence('pairs-all', '네 가지 괄호 섞어 치기', '() [] {} <> (a) [b] {c} <d>'),
+      sequence('pairs-symbols', '두 기호 이어 치기', '== != <= >= && || ++ -- += -= => -> :: // **'),
     ],
   },
   {
-    id: 'sent', title: '문장', desc: '띄어쓰기와 마침표까지 완성!',
-    img: 'panda-side', color: '#cdeee6',
+    id: 'words', title: '단어', desc: '짧은 단어를 한 글자씩 따라 쳐요.',
+    sample: 'c a t', img: 'panda-chef', color: '#ffe9d9', ink: '#9f4c27',
     lessons: [
-      { id: 'sent-easy', title: '쉬운 문장', kind: 'sentences', list: 'easy', count: 3 },
-      { id: 'sent-sym', title: '기호가 있는 문장', kind: 'sentences', list: 'symbol', count: 4 },
+      { id: 'words-easy', title: '짧은 단어', kind: 'words', list: 'easy', count: 5 },
+      { id: 'words-long', title: '긴 단어', kind: 'words', list: 'long', count: 4 },
+    ],
+  },
+  {
+    id: 'sent', title: '문장', desc: '띄어쓰기와 마침표까지 한 줄씩 연습해요.',
+    sample: 'H i !', img: 'panda-shy', color: '#e0f3f4', ink: '#246e78',
+    lessons: [
+      { id: 'sent-easy', title: '쉬운 문장', kind: 'sentences', list: 'easy', count: 1 },
+      { id: 'sent-sym', title: '기호가 있는 문장', kind: 'sentences', list: 'symbol', count: 2 },
+    ],
+  },
+  {
+    id: 'lines', title: '줄바꿈과 들여쓰기', desc: 'Enter로 줄을 바꾸고 Tab으로 글자 시작 위치를 맞춰요.',
+    sample: 'Enter Tab', img: 'panda-cheer', color: '#e8efd8', ink: '#516e27',
+    lessons: [
+      sequence('lines-enter', 'Enter로 줄바꿈', 'f\nj\nfj', 'Enter를 누르면 다음 줄 맨 앞으로 이동해요.'),
+      sequence('lines-tab', 'Tab으로 들여쓰기', 'f\n\tj\n\tf', '여기서는 Tab 한 번에 네 칸씩 이동해요. 세로 점선을 따라가 보세요.'),
+      sequence('lines-list', '목록 나란히 맞추기', 'pets\n\tcat\n\tdog', 'cat과 dog의 첫 글자가 같은 자리에 오도록 Tab을 한 번씩 눌러요.'),
+      sequence('lines-nest', '두 번 들여쓰기', 'a\n\tb\n\t\tc\n\td\ne', 'Tab 두 번이면 여덟 칸이에요. 줄마다 시작하는 위치를 살펴보세요.'),
     ],
   },
 ];
@@ -134,6 +163,7 @@ function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1))
 
 /* 연습할 글자열 만들기 */
 function buildLessonText(lesson) {
+  if (lesson.kind === 'sequence') return lesson.text;
   if (lesson.kind === 'words') {
     const list = lesson.list === 'long' ? WORDS_LONG : lesson.list === 'caps' ? WORDS_CAPS : WORDS_EASY;
     return shuffle(list).slice(0, lesson.count).join(' ');
@@ -148,10 +178,10 @@ function buildLessonText(lesson) {
   const [gmin, gmax] = lesson.glen || [2, 3];
   const groups = [];
   // 1) 새 글자 하나씩 소개: "ff dd"
-  const intro = focus.length <= 6 ? focus : shuffle(focus).slice(0, 5);
+  const intro = focus.length <= 6 ? focus : shuffle(focus);
   for (const c of intro) groups.push(c.repeat(gmax >= 3 ? 2 : 1));
   // 2) 섞어서 연습
-  const target = 40; // 대략 글자 수
+  const target = 21; // 대략 글자 수
   let len = groups.join(' ').length;
   let guard = 0;
   while (len < target && guard++ < 200) {

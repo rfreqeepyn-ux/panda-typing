@@ -145,6 +145,10 @@ const Sound = (() => {
     setLang(l) { lang = l; load(l); },
     getLang() { return lang; },
     load, unlock, say, sfx,
+    stop() {
+      stopCurrent();
+      if (window.speechSynthesis) speechSynthesis.cancel();
+    },
     isReady(l = lang) { return buffers[l].size > 0; },
   };
 })();

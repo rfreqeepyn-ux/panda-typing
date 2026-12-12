@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1160 320" fill="none">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#cef1eb"/><stop offset=".76" stop-color="#f3f9de"/></linearGradient>
+  <linearGradient id="mist"><stop stop-color="#e4f6e7"/><stop offset=".32" stop-color="#e4f6e7"/><stop offset=".7" stop-color="#e4f6e7" stop-opacity="0"/></linearGradient>
+  <linearGradient id="lawn" x2="0.15" y2="1"><stop stop-color="#d5efa4"/><stop offset="1" stop-color="#9bda96"/></linearGradient>
+  <path id="leaf" d="M0 0Q25 -34 85 -28Q55 -5 0 0" fill="currentColor"/>
+  <g id="branch" fill="currentColor">
+   <path d="M-6 4C24 -24 55 -32 92 -39Q15 -17 -1 9Z"/>
+   <use xlink:href="#leaf" transform="translate(9 -6) rotate(-44) scale(.93)"/>
+   <use xlink:href="#leaf" transform="translate(30 -18) rotate(42) scale(.73)"/>
+   <use xlink:href="#leaf" transform="translate(50 -27) rotate(-20) scale(.79)"/>
+   <use xlink:href="#leaf" transform="translate(71 -34) rotate(14) scale(.82)"/>
+   <use xlink:href="#leaf" transform="translate(100 -32) rotate(58) scale(.51)"/>
+  </g>
+  <g id="bamboo" fill="currentColor">
+   <path d="M-12 0Q-8 -48 -12 -100H12Q8 -48 12 0ZM-12 -104Q-7 -157 -11 -210H11Q7 -157 12 -104ZM-11 -214Q-7 -277 -11 -324H11Q7 -277 11 -214ZM-11 -328H11V-430H-10Z"/>
+   <path d="M-13 -99H13M-13 -209H13M-13 -323H13" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+   <use xlink:href="#branch" transform="translate(7 -100) rotate(-18) scale(.8)"/>
+   <use xlink:href="#branch" transform="translate(-9 -210) scale(-.96 .96)"/>
+   <use xlink:href="#branch" transform="translate(7 -320) rotate(27) scale(.94)"/>
+  </g>
+  <g id="bush" fill="currentColor">
+   <path d="M0 0Q-7 -68 53 -62Q81 -118 127 -60Q186 -76 198 -18L196 0Z"/>
+   <use xlink:href="#leaf" transform="translate(53 -46) rotate(-94) scale(.77)"/>
+   <use xlink:href="#leaf" transform="translate(48 -45) rotate(-43) scale(.57)"/>
+   <use xlink:href="#leaf" transform="translate(31 -32) rotate(-130) scale(.68)"/>
+  </g>
+  <g id="tuft" fill="currentColor"><path d="M-2 0Q-18 0 -22 -19Q-5 -15 -2 0M1 0Q-12 -24 4 -36Q14 -20 1 0M4 0Q9 -22 27 -23Q24 -5 4 0"/></g>
+  <g id="flower" fill="#fffef9"><path stroke="#519c58" stroke-width="2" d="M0 0V21"/><circle cy="-6" r="5"/><circle cx="-6" cy="-1" r="5"/><circle cx="6" cy="-1" r="5"/><circle cx="-4" cy="5" r="5"/><circle cx="4" cy="5" r="5"/><circle r="4" fill="#f8bf43"/></g>
+  <path id="cloud" fill="#fff" opacity=".8" d="M0 0Q-6 -20 22 -20C29 -59 83 -54 84 -23Q112 -33 119 -10Q137 -8 139 0Z"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1160V320H0Z"/>
+ <circle fill="#fffce0" cx="940" cy="85" r="50"/>
+ <use xlink:href="#cloud" transform="translate(555 76) scale(.85)"/>
+ <use xlink:href="#cloud" transform="translate(872 129) scale(1.1)"/>
+ <use xlink:href="#cloud" transform="translate(697 120) scale(.34)"/>
+ <path fill="#b8e6ce" d="M277 230Q514 84 733 191T1090 119L1160 75V320H277Z"/>
+ <path fill="#98daba" d="M514 246Q624 139 812 206Q928 119 1052 149L1160 93V320H514Z"/>
+ <use xlink:href="#bamboo" transform="translate(1016 292) rotate(14) scale(.76)" color="#8cd7b8" opacity=".6"/>
+ <use xlink:href="#bamboo" transform="translate(1091 305) rotate(-6) scale(.84)" color="#70c5a6" opacity=".72"/>
+ <use xlink:href="#bamboo" transform="translate(1146 325) rotate(-3) scale(1.2)" color="#469c7c"/>
+ <use xlink:href="#bush" transform="translate(927 258) scale(.76)" color="#7ac692"/>
+ <use xlink:href="#bush" transform="translate(479 260) scale(1.1 .9)" color="#82ce99"/>
+ <path fill="url(#lawn)" d="M0 310C460 287 652 177 966 228Q1085 247 1160 221V320H0Z"/>
+ <path fill="url(#mist)" d="M0 0H1160V320H0Z"/>
+ <use xlink:href="#branch" transform="translate(-12 32) rotate(21) scale(.82)" color="#94d6a6"/>
+ <use xlink:href="#branch" transform="translate(920 -8) rotate(46) scale(.58)" color="#a1dcc1"/>
+ <use xlink:href="#bush" transform="translate(1040 307) rotate(-14)" color="#55b281"/>
+ <use xlink:href="#bush" transform="translate(1116 337) rotate(-23) scale(-.95 .72)" color="#439c71"/>
+ <use xlink:href="#bush" transform="translate(510 353) rotate(-6) scale(.94 .8)" color="#91d799"/>
+ <use xlink:href="#bush" transform="translate(526 373) scale(-1.08 .85)" color="#b5e4ab"/>
+ <use xlink:href="#bush" transform="translate(646 352) rotate(14) scale(.7)" color="#67be88"/>
+ <use xlink:href="#tuft" transform="translate(977 274) rotate(-8) scale(.61)" color="#6cbd69"/>
+ <use xlink:href="#tuft" transform="translate(675 256) scale(.4)" color="#8ccb6c"/>
+ <use xlink:href="#tuft" transform="translate(582 315) scale(.7)" color="#57ab73"/>
+ <use xlink:href="#tuft" transform="translate(1120 327) scale(1.55)" color="#358763"/>
+ <use xlink:href="#flower" transform="translate(602 284) rotate(14) scale(.92)"/>
+ <use xlink:href="#flower" transform="translate(630 296) rotate(-10) scale(.66)"/>
+ <use xlink:href="#flower" transform="translate(1001 244) rotate(-8) scale(.68)"/>
+ <use xlink:href="#flower" transform="translate(1031 258) rotate(12) scale(.95)"/>
+ <use xlink:href="#flower" transform="translate(1074 300) rotate(10) scale(.8)"/>
+ <g fill="#fffbe3"><ellipse cx="713" cy="240" rx="6" ry="2"/><ellipse cx="923" cy="248" rx="9" ry="2.5"/><ellipse cx="960" cy="300" rx="4" ry="2"/><ellipse cx="683" cy="283" rx="7" ry="3"/></g>
+</svg>

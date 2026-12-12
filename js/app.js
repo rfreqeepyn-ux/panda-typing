@@ -9,7 +9,7 @@
 
   /* ---------- 저장 ---------- */
   const SAVE_KEY = 'pandaTyping.v1';
-  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'pressed', lang: 'ko', sfx: 'on', hand: 'on' } };
+  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'next', lang: 'ko', sfx: 'on', hand: 'on', guide: 'on' } };
   let data = (() => {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -22,24 +22,14 @@
   const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 무시 */ } };
   const S = () => data.settings;
 
-  const CHAPTER_TIPS = {
-    home: '👆 양손 집게손가락을 <b>F</b>와 <b>J</b>의 볼록한 돌기 위에 올리고 시작해요.',
-    top: '☝️ 윗줄을 친 다음엔 손가락이 다시 <b>기본 자리</b>로 돌아와요.',
-    bottom: '👇 아랫줄은 손가락을 살짝 <b>굽혀서</b> 쳐요.',
-    caps: '⇧ 대문자는 <b>Shift</b>를 누른 채로 쳐요. 왼쪽·오른쪽 Shift 중 <b>편한 쪽</b>으로!',
-    sym: '🔢 숫자는 그냥, 키 위쪽에 작게 있는 기호는 <b>Shift</b>를 누른 채로 쳐요.',
-    words: '␣ 단어 사이에는 <b>엄지손가락</b>으로 스페이스!',
-    sent: '✍️ 대문자, 띄어쓰기, 마침표까지 <b>꼼꼼하게</b>!',
-    explore: '🔍 화면 속 키를 <b>마우스로 눌러도</b> 이름을 알려 줘요.',
-  };
-  const IDLE_LINES = ['천천히, 정확하게!', '키보드 말고 화면을 봐!', '잘하고 있어!', '손가락은 기본 자리로!', '할 수 있어!'];
-  const HERO_LINES = ['안녕! 나랑 타자 연습하자!', '오늘은 몇 단계까지 갈까?', '틀려도 괜찮아, 천천히 하자!', '키를 누르면 내가 읽어 줄게!'];
+  const IDLE_LINES = ['천천히, 정확하게!', '키보드를 봐도 괜찮아요!', '잘하고 있어!', '손가락은 기본 자리로!', '할 수 있어!'];
   const FINGER_COLOR = { L5: '--c5', R5: '--c5', L4: '--c4', R4: '--c4', L3: '--c3', R3: '--c3', L2: '--c2l', R2: '--c2r', L1: '--c1', R1: '--c1', T: '--c1' };
 
   /* ---------- 화면 크기 맞추기 ---------- */
   function fitLayout() {
     const w = window.innerWidth, h = window.innerHeight;
-    const u = Math.max(26, Math.min(60, (w - 32) / 23.8, (h - 70) / 14.6));
+    const lines = $('#text-box').classList.contains('lines') && $('#play').dataset.mode === 'practice';
+    const u = w <= 740 ? (w - 20) / 15.3 : Math.max(29, Math.min(60, (w - 32) / 23.8, (h - 90) / (lines ? 17.4 : 14.6)));
     document.documentElement.style.setProperty('--u', u.toFixed(2) + 'px');
   }
   window.addEventListener('resize', fitLayout);
@@ -62,7 +52,7 @@
         else if (/^[a-z]$/.test(k.base)) d.innerHTML = `<span class="k-bot">${k.base.toUpperCase()}</span>`;
         else d.innerHTML = `<span class="k-top">${esc(k.shift)}</span><span class="k-bot">${esc(k.base)}</span>`;
         if (k.note) d.insertAdjacentHTML('beforeend', `<span class="k-note">${esc(k.note)}</span>`);
-        d.addEventListener('mousedown', e => { e.preventDefault(); onScreenKey(k); });
+        d.addEventListener('click', e => onScreenKey(k, e.shiftKey));
         keyEls[k.code] = d;
         r.append(d);
       }
@@ -101,53 +91,76 @@
 
   /* ---------- 처음 화면 ---------- */
   function recommendedLesson() {
+    const last = ALL_LESSONS.find(l => l.id === data.last);
+    if (last && !data.stars[last.id]) return last;
+    const next = ALL_LESSONS[ALL_LESSONS.indexOf(last) + 1];
+    if (last && next && !data.stars[next.id]) return next;
     return ALL_LESSONS.find(l => !data.stars[l.id]) || ALL_LESSONS.find(l => data.stars[l.id] < 3) || ALL_LESSONS[0];
+  }
+
+  function openChapter(ch) {
+    const steps = $('#steps');
+    steps.replaceChildren();
+    $('#course-name').textContent = ch.title;
+    $('#course-desc').textContent = ch.desc;
+    const first = ch.lessons.find(l => !data.stars[l.id]) || ch.lessons[0];
+    for (const l of ch.lessons) {
+      const b = el('button', 'lesson-btn');
+      const stars = data.stars[l.id] || 0;
+      b.innerHTML = `<span class="lnum">${l.num}</span><span class="lname">${esc(l.title)}</span>
+        <span class="lstars" aria-label="별 ${stars}개"><span class="got">${'★'.repeat(stars)}</span>${'☆'.repeat(3-stars)}</span>`;
+      if (l === first) b.autofocus = true;
+      b.addEventListener('click', () => startLesson(l));
+      steps.append(b);
+    }
+    $('#course').showModal();
   }
 
   function renderHome() {
     const box = $('#chapters');
-    box.innerHTML = '';
-    const ex = el('button', 'explore-card card');
-    ex.innerHTML = `
-      <img src="img/panda-think.png" alt="">
-      <div>
-        <div class="ex-title">0. 키보드 탐험</div>
-        <div class="ex-desc">아무 키나 눌러 보면 판다가 이름을 알려 줘요.<br>Shift, Enter, 특수문자… 다 눌러 봐요!</div>
-      </div>
-      <div class="ex-keys"><span>a</span><span>#</span><span>}</span><span>@</span><span>?</span><span>~</span><span>&amp;</span><span>%</span></div>`;
-    ex.addEventListener('click', startExplore);
-    box.append(ex);
-
+    box.replaceChildren();
     const rec = recommendedLesson();
-    CHAPTERS.forEach((ch, ci) => {
-      const card = el('div', 'chapter card');
+    const done = ALL_LESSONS.filter(l => data.stars[l.id]).length;
+    $('#course-progress').textContent = `${done} / ${ALL_LESSONS.length}단계 완료`;
+    CHAPTERS.forEach((ch, i) => {
+      const count = ch.lessons.length;
+      const completed = ch.lessons.filter(l => data.stars[l.id]).length;
+      const card = el('button', 'chapter');
       card.style.setProperty('--chap-color', ch.color);
+      card.style.setProperty('--chap-ink', ch.ink);
+      card.dataset.group = ['home','top','bottom','caps'].includes(ch.id) ? 'keys'
+        : ['sym','pairs'].includes(ch.id) ? 'symbols' : 'text';
       card.innerHTML = `
-        <div class="chapter-head">
-          <div class="chapter-num">${ci + 1}</div>
-          <div class="chapter-title">${esc(ch.title)}</div>
-          <img src="img/${ch.img}.png" alt="">
-        </div>
-        <div class="chapter-desc">${esc(ch.desc)}</div>
-        <div class="lesson-list"></div>`;
-      const list = $('.lesson-list', card);
-      for (const l of ch.lessons) {
-        const s = data.stars[l.id] || 0;
-        const b = el('button', 'lesson-btn');
-        b.innerHTML = `<span class="lnum">${l.num}</span><span class="lname">${esc(l.title)}</span>` +
-          (l === rec ? '<span class="badge">추천</span>' : '') +
-          `<span class="lstars">${[1, 2, 3].map(i => `<span class="${i <= s ? 'got' : ''}">★</span>`).join('')}</span>`;
-        b.addEventListener('click', () => startLesson(l));
-        list.append(b);
-      }
+        <span class="chapter-num">${String(i + 1).padStart(2, '0')}</span>
+        <span class="chapter-title">${esc(ch.title)}</span>
+        <span class="chapter-keys">${ch.sample.split(' ').map(c => '<kbd>' + esc(c) + '</kbd>').join('')}</span>
+        <span class="chapter-count"><span class="meter"><span style="width:${100 * completed / count}%"></span></span>${completed} / ${count}</span>
+        <img src="img/${ch.img}.png" alt="">`;
+      card.addEventListener('click', () => openChapter(ch));
       box.append(card);
     });
-
-    const started = Object.keys(data.stars).length > 0;
-    $('#btn-continue').innerHTML = `▶ ${started ? '이어서 하기' : '시작하기'} <small style="font-size:15px;opacity:.85;font-family:var(--font)">${rec.num} ${esc(rec.title)}</small>`;
+    filterChapters($('.filters [aria-pressed="true"]').dataset.group);
+    $('#resume').innerHTML = `<span>${rec.num}</span> ${esc(rec.title)}`;
+    $('#intro').textContent = rec.id === 'home-fj' ? '키보드에서 작은 돌기가 있는 F와 J를 찾아보세요.' : rec.tip || rec.chapter.desc;
+    $('#btn-continue span').textContent = done || data.last ? '이어서 하기' : '시작하기';
     $('#btn-continue').onclick = () => startLesson(rec);
-    $('#hero-bubble').textContent = HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)];
   }
+
+  function filterChapters(group) {
+    $$('.filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === group));
+    $$('.chapter').forEach(b => { b.hidden = group !== 'all' && b.dataset.group !== group; });
+  }
+  $$('.filters button').forEach(b => b.addEventListener('click', () => filterChapters(b.dataset.group)));
+  $('#btn-settings').addEventListener('click', () => $('#options').showModal());
+  $$('dialog').forEach(dialog => dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+  }));
+  $$('[data-trick]').forEach(b => b.addEventListener('click', () => {
+    Panda.play($('.hero-actor'), b.dataset.trick);
+    if (S().sfx === 'on') Sound.sfx('combo');
+  }));
 
   /* ---------- 설정 ---------- */
   function renderSettings() {
@@ -155,6 +168,10 @@
       const key = seg.dataset.setting;
       $$('button', seg).forEach(b => b.classList.toggle('on', b.dataset.value === S()[key]));
     });
+    const guide = S().guide === 'on';
+    $('#play').classList.toggle('no-guide', !guide);
+    $('#toggle-guide').setAttribute('aria-pressed', guide);
+    $('#toggle-guide span').textContent = guide ? '자판과 손 그림 숨기기' : '자판과 손 그림 보기';
     const v = S().voice;
     $('#q-voice').textContent = v === 'pressed' ? '🔊' : v === 'next' ? '👉' : '🔇';
     $('#q-voice').title = '읽어주기: ' + (v === 'pressed' ? '누른 키' : v === 'next' ? '다음 글자' : '끄기');
@@ -165,6 +182,7 @@
   }
 
   function setSetting(key, value) {
+    if (key === 'voice' || key === 'hand' || key === 'lang') Sound.stop();
     S()[key] = value;
     save();
     renderSettings();
@@ -218,6 +236,7 @@
     quickSet('hand', v, v === 'on' ? '어느 손으로 칠지 <b>말해 줄게!</b>' : '손 알려주기를 껐어.');
   });
 
+  $('#toggle-guide').addEventListener('click', () => setSetting('guide', S().guide === 'on' ? 'off' : 'on'));
   $('#btn-fullscreen').addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -286,17 +305,19 @@
   /* ---------- 화면 전환 ---------- */
   let mode = 'home';
   let run = null;
-  let timerId = null;
 
   function showScreen(id) {
+    document.activeElement.blur();
+    Panda.stopAll();
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     window.scrollTo(0, 0);
     fitLayout();
   }
 
-  function goHome() {
+  function goHome(clearLink = true) {
+    if (clearLink) clearCourseLink();
     mode = 'home';
-    stopTimer();
+    Sound.stop();
     run = null;
     hideModal();
     clearHighlights();
@@ -305,15 +326,19 @@
   }
 
   function clearHighlights() {
-    $$('.key').forEach(k => k.classList.remove('target', 'target-shift', 'explored', 'down', 'flash-ok', 'flash-bad', 'dim'));
+    screenShift = false;
+    $('#caps-warn').classList.remove('show');
+    $$('.key').forEach(k => k.classList.remove('latched', 'target', 'target-shift', 'explored', 'down', 'flash-ok', 'flash-bad', 'dim'));
     setFingers([]);
   }
 
   /* ---------- 연습 ---------- */
   function startLesson(lesson) {
     Sound.unlock();
+    Sound.stop();
+    $('#course').close();
+    clearCourseLink();
     mode = 'practice';
-    stopTimer();
     data.last = lesson.id;
     save();
     run = {
@@ -325,7 +350,6 @@
     play.dataset.mode = 'practice';
     $('#lesson-num').textContent = lesson.num;
     $('#lesson-name').textContent = lesson.title;
-    $('#play-tip').innerHTML = CHAPTER_TIPS[lesson.chapter.id] || '';
     buddyIdle = `img/${lesson.chapter.img}.png`;
     clearHighlights();
     // 이번 단계에 안 나오는 키는 흐리게
@@ -339,26 +363,34 @@
     updateTrack();
     hideModal();
     showScreen('play');
-    setBuddy('idle', '첫 글자를 누르면 시작해요!');
+    setBuddy('idle', '천천히 한 글자씩!');
     const r = run;
     setTimeout(() => {
       if (run !== r || r.pos !== 0) return;
       const html = talk([S().voice === 'next' ? r.text[0] : null, handHint(r.text[0], true)]);
-      if (html) say('첫 글자를 누르면 시작해요!<br>' + html);
+      if (html) say(html);
     }, 250);
   }
 
   function renderText() {
     const box = $('#text-box');
-    box.innerHTML = '';
+    box.replaceChildren();
     run.els = [];
+    box.classList.toggle('lines', run.lesson.chapter.id === 'lines');
+    if (run.lesson.id === 'home-erase') {
+      // 이 단계에서는 손으로 지워지는 글자와 커서만 보여 준다.
+      box.append(el('span', 'typed'), el('span', 'caret'));
+      markCurrent();
+      return;
+    }
     let word = null;
     for (const c of run.text) {
       const s = el('span', 'ch todo');
-      if (c === ' ') {
-        s.classList.add('sp');
-        s.textContent = '·';
+      if (c === ' ' || EDIT_KEYS[c]) {
+        s.classList.add(c === ' ' ? 'sp' : c === '\t' ? 'indent' : 'newline');
+        s.textContent = EDIT_KEYS[c]?.glyph || '·';
         box.append(s);
+        if (c === '\n') box.append(el('br'));
         word = null;
       } else {
         if (!word) { word = el('span', 'w'); box.append(word); }
@@ -371,6 +403,12 @@
   }
 
   function markCurrent() {
+    if (run.lesson.id === 'home-erase') {
+      let typed = '';
+      for (const ch of run.text.slice(0, run.pos)) typed = ch === '\b' ? typed.slice(0, -1) : typed + ch;
+      $('.typed').textContent = typed;
+      return;
+    }
     run.els.forEach((s, i) => {
       const c = run.text[i];
       s.classList.toggle('done', i < run.pos);
@@ -381,16 +419,41 @@
     });
   }
 
+  function instruction(ch) {
+    if (EDIT_KEYS[ch]) return EDIT_KEYS[ch].tip;
+    if (ch === ' ') return '엄지로 맨 아래 긴 Space 키를 한 번 눌러 한 칸 띄우세요.';
+    const fi = fingerForChar(ch);
+    const label = esc(keyCapLabel(fi.code));
+    if (fi.shift) {
+      const base = fi.key.base;
+      const key = /^[a-z0-9]$/.test(base) ? label : esc(KEY_NAMES[base].ko) + ' ' + label;
+      return `<b>Shift</b>를 하나만 누른 채 <b>${key}</b> 키를 누르고 두 키를 떼세요.`;
+    }
+    if (run.lesson.chapter.id === 'lines' && run.text[run.pos - 1] === '\t') {
+      return `들여쓴 자리에서 <b>${label}</b> 키를 누르세요.`;
+    }
+    if (run.lesson.id === 'home-fj') return `<b>${ch === 'f' ? '왼손' : '오른손'} 검지</b>로 돌기가 있는 <b>${label}</b> 키를 한 번 누르세요.`;
+    if (run.lesson.id === 'home-erase') return `깜빡이는 선이 글자가 들어갈 자리예요. <b>${label}</b> 키를 누르세요.`;
+    if (CHAR_TO_KEY[run.text[run.pos - 1]]?.shift) return `Shift에서 손을 떼고 <b>${label}</b> 키만 누르세요.`;
+    if (ch === '\\') return '역슬래시 키에는 원화 기호(₩)가 적혀 있기도 해요.';
+    return esc(run.lesson.tip || run.lesson.chapter.desc);
+  }
+
   function fingerHTML(f) {
     if (f === 'T') return `<span class="fdot" style="background:var(--c1)"></span>엄지손가락`;
     const fi = FINGER_INFO[f];
     return `<span class="fdot" style="background:var(${FINGER_COLOR[f]})"></span>${fi.hand} ${fi.name}`;
   }
 
+  function keyDisplay(ch) {
+    return EDIT_KEYS[ch]?.code || (ch === ' ' ? 'Space' : ch);
+  }
+
   function howHTML(ch) {
     const fi = fingerForChar(ch);
     if (!fi) return '';
-    if (ch === ' ') return `${fingerHTML('T')}<br>으로 <span class="kc">Space</span>`;
+    if (EDIT_KEYS[ch]) return fingerHTML(fi.finger);
+    if (ch === ' ') return `${fingerHTML('T')}<br> <span class="kc">Space</span>`;
     const cap = `<span class="kc">${esc(keyCapLabel(fi.code))}</span>`;
     if (fi.shift) return `${fingerHTML(fi.finger)}<br><span class="kc">Shift</span> + ${cap}`;
     return `${fingerHTML(fi.finger)}<br>${cap} 키`;
@@ -404,10 +467,11 @@
 
   function updateTarget() {
     const ch = run.text[run.pos];
-    $('#tc-label').textContent = '이번 글자';
+    $('#tc-label').textContent = EDIT_KEYS[ch] || ch === ' ' ? '이번 키' : '이번 글자';
     const c = $('#tc-char');
-    c.classList.toggle('word', ch === ' ');
-    c.textContent = ch === ' ' ? 'Space' : ch;
+    $('#play-tip').innerHTML = instruction(ch);
+    c.classList.toggle('word', ch === ' ' || !!EDIT_KEYS[ch]);
+    c.textContent = keyDisplay(ch);
     restart(c, 'pop');
     $('#tc-name').textContent = nameOf(ch);
     $('#tc-how').innerHTML = howHTML(ch);
@@ -421,7 +485,8 @@
     keyEls[fi.code].classList.add('target');
     // Shift는 어느 쪽이든 괜찮으니 양쪽 다 표시
     if (fi.shift) { keyEls.ShiftLeft.classList.add('target-shift'); keyEls.ShiftRight.classList.add('target-shift'); }
-    setFingers(fi.finger === 'T' ? ['L1', 'R1'] : [fi.finger]);
+    const otherPinky = fi.finger.startsWith('R') ? 'L5' : 'R5';
+    setFingers(fi.finger === 'T' ? ['L1', 'R1'] : [fi.finger], fi.shift ? [otherPinky] : []);
   }
 
   function flashKey(code, ok) {
@@ -440,16 +505,10 @@
   }
   const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function accOf(r) { const t = r.correct + r.wrong; return t ? Math.round(r.correct / t * 100) : 100; }
-  function cpmOf(r) { const s = elapsed(); return s >= 2 ? Math.round(r.correct / s * 60) : 0; }
-
   function updateStats() {
-    if (!run) return;
     $('#st-acc').textContent = accOf(run) + '%';
-    $('#st-cpm').textContent = cpmOf(run);
-    $('#st-time').textContent = fmtTime(elapsed());
+    $('#st-count').textContent = run.pos + '/' + run.text.length;
   }
-  function startTimer() { stopTimer(); timerId = setInterval(updateStats, 250); }
-  function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
 
   function updateTrack() {
     const p = run ? run.pos / run.text.length : 0;
@@ -459,7 +518,7 @@
 
   let capsOn = false;
   function oopsMessage(ch, expect) {
-    const kc = s => `<span class="kc">${esc(s === ' ' ? 'Space' : s)}</span>`;
+    const kc = s => `<span class="kc">${esc(keyDisplay(s))}</span>`;
     const a = CHAR_TO_KEY[ch], b = CHAR_TO_KEY[expect];
     if (a && b && a.code === b.code) {
       if (b.shift && !a.shift) return `<b>Shift</b>를 누른 채로<br>${kc(keyCapLabel(b.code))} 눌러 봐!`;
@@ -471,7 +530,7 @@
   function typeChar(ch, code) {
     if (!run || run.pos >= run.text.length) return;
     const expect = run.text[run.pos];
-    if (!run.start) { run.start = performance.now(); startTimer(); }
+    if (!run.start) { run.start = performance.now(); }
     const ok = ch === expect;
     flashKey(code, ok);
     const voice = S().voice, sfxOn = S().sfx === 'on';
@@ -491,7 +550,8 @@
       updateTarget();
       const next = run.text[run.pos];
       const html = talk([voice === 'pressed' ? ch : voice === 'next' ? next : null, handHint(next)]);
-      if (run.streak % 15 === 0) {
+      if (run.streak === 4 || run.streak % 10 === 0) {
+        Panda.play($('#buddy .actor'), run.streak === 4 ? 'stand' : 'flip');
         if (sfxOn) Sound.sfx('combo');
         setBuddy('yay', `우와! <b>${run.streak}개</b> 연속!` + (html ? '<br>' + html : ''));
       } else if (html) {
@@ -507,9 +567,10 @@
       // 틀리면 칠 글자의 손가락은 꼭 다시 말해 준다
       const hand = handHint(expect, true);
       talk([voice === 'pressed' ? ch : voice === 'next' ? expect : null, hand]);
-      const cur = run.els[run.pos];
+      const cur = run.els[run.pos] || $('.caret');
       cur.classList.add('miss');
       restart(cur, 'miss-now');
+      setTimeout(() => cur.classList.remove('miss-now'), 420);
       setBuddy('oops', oopsMessage(ch, expect) + (hand ? '<br>' + speechHTML([hand]) : ''));
     }
     updateStats();
@@ -520,7 +581,6 @@
   let modalOpenedAt = 0;
   function finish() {
     run.end = performance.now();
-    stopTimer();
     updateStats();
     const secs = Math.max(1, elapsed());
     const cpm = Math.round(run.correct / secs * 60);
@@ -535,7 +595,7 @@
     save();
 
     $('#res-img').src = stars === 3 ? 'img/panda-cheer.png' : stars === 2 ? 'img/panda-wave.png' : 'img/panda-think.png';
-    $('#res-title').textContent = stars === 3 ? '완벽해!' : stars === 2 ? '잘했어!' : '조금만 더 연습해 볼까?';
+    $('#res-title').textContent = acc === 100 ? '완벽해요!' : '끝까지 해냈어요!';
     $('#res-stars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'got' : ''}">★</span>`).join('');
     $('#res-cpm').textContent = cpm;
     $('#res-acc').textContent = acc + '%';
@@ -546,23 +606,28 @@
     const next = ALL_LESSONS[idx + 1];
     $('#res-next').innerHTML = next ? '다음 단계 ▶ <small>Enter</small>' : '처음으로 ▶ <small>Enter</small>';
     $('#result').classList.add('show');
+    $('#play').inert = true;
+    $('#res-next').focus({ preventScroll: true });
     modalOpenedAt = performance.now();
     setBuddy('yay', '끝까지 했다!');
     if (S().sfx === 'on') Sound.sfx('finish');
-    const rb = $('#res-bubble');
-    rb.classList.remove('show');
+    const preview = $('#res-lines');
+    preview.hidden = run.lesson.chapter.id !== 'lines';
+    preview.textContent = preview.hidden ? '' : run.text;
+    $('#res-bubble').textContent = next ? '다음 연습 · ' + next.title : '마지막 단계까지 마쳤어요!';
     if (S().voice !== 'off') {
       const r = run;
       setTimeout(() => {
         if (run !== r || !$('#result').classList.contains('show')) return;
-        rb.innerHTML = talk([stars === 3 ? '#perfect' : stars === 2 ? '#good' : '#try']);
-        restart(rb, 'show');
+        talk([acc === 100 ? '#perfect' : '#good']);
       }, 550);
     }
-    if (stars === 3) confetti();
+    Panda.stopAll();
+    Panda.play($('.result-panda'), 'flip');
+    if (stars === 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
   }
 
-  function hideModal() { $('#result').classList.remove('show'); }
+  function hideModal() { $('#play').inert = false; $('#result').classList.remove('show'); }
   function nextLesson() {
     if (!run) return goHome();
     const next = ALL_LESSONS[ALL_LESSONS.indexOf(run.lesson) + 1];
@@ -602,16 +667,18 @@
     Lang1: ['HangulMode', '한/영'], Lang2: ['HanjaMode', '한자'],
   };
   const history = [];
+  let screenShift = false;
 
   function startExplore() {
     Sound.unlock();
+    Sound.stop();
+    $('#course').close();
     mode = 'explore';
-    stopTimer();
     run = null;
     $('#play').dataset.mode = 'explore';
     $('#lesson-num').textContent = '0';
     $('#lesson-name').textContent = '키보드 탐험';
-    $('#play-tip').innerHTML = CHAPTER_TIPS.explore;
+    $('#play-tip').textContent = '화면에서는 Shift를 먼저 한 번 누르고 다른 키를 누르면 위쪽 기호가 나와요.';
     buddyIdle = 'img/panda-think.png';
     clearHighlights();
     history.length = 0;
@@ -678,44 +745,78 @@
   }
 
   /* 화면 키보드를 마우스로 눌렀을 때 */
-  function onScreenKey(k) {
+  function onScreenKey(k, held) {
+    if (mode !== 'explore') return;
     Sound.unlock();
-    if (mode === 'explore') {
-      if (k.base !== undefined) explore(k.base, k.base === ' ' ? '␣' : k.base, k.code, false);
-      else if (SPECIAL[k.code]) explore(SPECIAL[k.code][0], SPECIAL[k.code][1], k.code, false);
-    } else if (mode === 'practice') {
-      const name = k.base !== undefined ? k.base : k.name;
-      const hand = S().hand === 'on' && k.f ? fingerVoiceKey(k.f) : null;
-      const html = talk([S().voice !== 'off' ? name : null, hand]);
-      if (html) setBuddy('idle', html);
+    const shift = held || screenShift;
+    screenShift = k.name === 'Shift' && !screenShift;
+    if (k.base !== undefined) {
+      const ch = charFromEvent({ code: k.code, shiftKey: shift });
+      explore(ch, keyDisplay(ch), k.code, CHAR_TO_KEY[ch].shift);
+    } else if (SPECIAL[k.code]) {
+      explore(SPECIAL[k.code][0], SPECIAL[k.code][1], k.code, false);
     }
+    $$('.key.latched').forEach(x => x.classList.remove('latched'));
+    if (screenShift) keyEls[k.code].classList.add('latched');
   }
 
   /* ---------- 키 입력 ---------- */
   function onKeyDown(e) {
     // Alt 단독 → 브라우저 메뉴로 포커스가 넘어가는 것 막기
-    if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
+    if (mode !== 'home' && e.key === 'Alt') e.preventDefault();
     if (e.getModifierState) {
       capsOn = e.getModifierState('CapsLock');
       $('#caps-warn').classList.toggle('show', capsOn && mode === 'practice');
     }
     if ($('#result').classList.contains('show')) return onModalKey(e);
-    if (mode === 'home') return;
+    if (mode === 'home') {
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || $('#options').open) return;
+      const digit = /^\d$/.test(e.key) ? Number(e.key) : null;
+      if ($('#course').open) {
+        const list = $$('#steps button');
+        if (digit !== null) {
+          e.preventDefault();
+          list[digit - 1]?.click();
+        } else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+          e.preventDefault();
+          const i = list.indexOf(document.activeElement);
+          list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus();
+        }
+      } else if (digit !== null) {
+        e.preventDefault();
+        if (digit === 0) startExplore();
+        else openChapter(CHAPTERS[digit - 1]);
+      } else if (e.key === 'Enter' && !e.target.closest('button')) {
+        e.preventDefault();
+        $('#btn-continue').click();
+      }
+      return;
+    }
+    if (mode === 'practice' && e.key === 'F2' && !e.repeat) {
+      e.preventDefault();
+      $('#toggle-guide').click();
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); goHome(); return; }
     if (/^F\d+$/.test(e.key)) return;               // F5, F11, F12 는 그대로
     const code = (e.key === 'HangulMode') ? 'Lang1' : (e.key === 'HanjaMode') ? 'Lang2' : e.code;
     if (keyEls[code]) keyEls[code].classList.add('down');
     const isModifierKey = /^(Control|Meta|Shift|Alt)/.test(code);
-    if ((e.ctrlKey || e.metaKey) && !isModifierKey) return; // 브라우저 단축키 (Ctrl+R 등)
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !isModifierKey) return; // 브라우저 단축키 (Ctrl+R 등)
     Sound.unlock();
 
     if (mode === 'explore') {
       e.preventDefault();
       if (e.repeat) return;
+      screenShift = false;
+      $$('.key.latched').forEach(x => x.classList.remove('latched'));
       exploreFromEvent(e, code);
       return;
     }
     // practice
     let ch = charFromEvent(e);
+    const edit = { Enter: '\n', NumpadEnter: '\n', Backspace: '\b', Tab: '\t' }[code];
+    if (edit && (EDIT_KEYS[run.text[run.pos]] || run.lesson.chapter.id === 'lines')) ch = edit;
     if (ch === null && code.startsWith('Numpad') && e.key.length === 1) ch = e.key;
     if (ch === null) {
       if (/^(Tab|Backspace|Enter|NumpadEnter|Space|Quote|Slash)$/.test(code)) e.preventDefault();
@@ -727,7 +828,7 @@
   }
 
   function onKeyUp(e) {
-    if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
+    if (mode !== 'home' && e.key === 'Alt') e.preventDefault();
     const code = (e.key === 'HangulMode') ? 'Lang1' : (e.key === 'HanjaMode') ? 'Lang2' : e.code;
     if (keyEls[code]) keyEls[code].classList.remove('down');
     if (/^Shift/.test(code)) { keyEls.ShiftLeft.classList.remove('down'); keyEls.ShiftRight.classList.remove('down'); }
@@ -735,9 +836,13 @@
 
   function onModalKey(e) {
     if (/^F\d+$/.test(e.key) || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Tab') return;
     e.preventDefault();
-    if (e.repeat || performance.now() - modalOpenedAt < 700) return;
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') nextLesson();
+    if (e.repeat || (e.code !== 'Escape' && performance.now() - modalOpenedAt < 400)) return;
+    if (e.key === 'Enter') {
+      if (e.target.closest('#result button')) e.target.click();
+      else nextLesson();
+    }
     else if (e.code === 'Space') run && startLesson(run.lesson);
     else if (e.code === 'Escape') goHome();
   }
@@ -765,4 +870,25 @@
   Sound.setLang(S().lang);
   renderSettings();
   renderHome();
+
+  // 수업 자료의 링크로 열면 코스 목록부터 표시한다.
+  function clearCourseLink() {
+    if (/^#course-[0-9]$/.test(location.hash)) {
+      window.history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  $('#course').addEventListener('close', () => {
+    if (!$('#course').open && mode === 'home') clearCourseLink();
+  });
+  function followLink() {
+    const route = location.hash.match(/^#course-([0-9])$/);
+    if (!route) return;
+    $('dialog[open]')?.close();
+    if (mode !== 'home') goHome(false);
+    const number = Number(route[1]);
+    if (number === 0) startExplore();
+    else openChapter(CHAPTERS[number - 1]);
+  }
+  window.addEventListener('hashchange', followLink);
+  followLink();
 })();
