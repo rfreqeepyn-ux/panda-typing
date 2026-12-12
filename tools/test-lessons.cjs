@@ -37,3 +37,25 @@ for (const lesson of lessons) {
 }
 assert.equal(example('lines-list'), 'pets\n\tcat\n\tdog');
 console.log(lessons.length + ' lessons × 100, all 32 punctuation marks and 10 digits, bilingual key recordings OK');
+
+for (const digit of '12345') {
+  for (const hand of 'LR') {
+    const key = '#f-' + hand + digit;
+    const info = names[key];
+    assert.equal(info.ko[0], hand === 'L' ? '좌' : '우');
+    for (const lang of ['ko','en']) {
+      const wav = fs.readFileSync(path.join(root, 'audio', lang, info.id + '.wav'));
+      assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+      const duration = (wav.length - 44) / wav.readUInt32LE(28);
+      assert.ok(duration > 0 && (lang !== 'ko' || duration < .60), key);
+    }
+  }
+}
+for (let i = 0; i < 100; i++) {
+  const text = build(vm.runInContext('CHECKUP', env));
+  assert.equal(text.length, 100);
+  for (const c of [...symbols, ...'abcdefghijklmnopqrstuvwxyz0123456789']) {
+    assert.ok(text.toLowerCase().includes(c), 'Missing in checkup ' + c);
+  }
+}
+console.log('All 10 short hand prompts and mixed 100-character checkup OK');

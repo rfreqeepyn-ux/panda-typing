@@ -116,15 +116,16 @@ const KEY_NAME_TABLE = [
   ["#perfect", "p-perfect", "완벽해!", "Perfect!"],
   ["#try", "p-try", "괜찮아, 다시 해 보자!", "It's okay. Let's try again!"],
   ["#combo", "p-combo", "우와, 대단해!", "Wow, amazing!"],
-  ["#f-L5", "f-l5", "왼손 새끼손가락", "left pinky"],
-  ["#f-L4", "f-l4", "왼손 약손가락", "left ring finger"],
-  ["#f-L3", "f-l3", "왼손 가운뎃손가락", "left middle finger"],
-  ["#f-L2", "f-l2", "왼손 집게손가락", "left pointer finger"],
-  ["#f-R2", "f-r2", "오른손 집게손가락", "right pointer finger"],
-  ["#f-R3", "f-r3", "오른손 가운뎃손가락", "right middle finger"],
-  ["#f-R4", "f-r4", "오른손 약손가락", "right ring finger"],
-  ["#f-R5", "f-r5", "오른손 새끼손가락", "right pinky"],
-  ["#f-T", "f-t", "엄지손가락", "thumb"],
+  ["#f-L1", "f-l1", "좌 엄지", "left thumb"],
+  ["#f-R1", "f-r1", "우 엄지", "right thumb"],
+  ["#f-L2", "f-l2", "좌 집게", "left pointer finger"],
+  ["#f-R2", "f-r2", "우 집게", "right pointer finger"],
+  ["#f-L3", "f-l3", "좌 중지", "left middle finger"],
+  ["#f-R3", "f-r3", "우 중지", "right middle finger"],
+  ["#f-L4", "f-l4", "좌 약지", "left ring finger"],
+  ["#f-R4", "f-r4", "우 약지", "right ring finger"],
+  ["#f-L5", "f-l5", "좌 소지", "left pinky"],
+  ["#f-R5", "f-r5", "우 소지", "right pinky"],
 ];
 
 /* 글자 → {id, ko, en} */
@@ -258,7 +259,6 @@ function fingerForChar(ch) {
 /* 손가락 → 읽어줄 말 ('#f-L5' 같은 KEY_NAMES 키) */
 function fingerVoiceKey(f) {
   if (!f) return null;
-  if (f === 'T' || f === 'L1' || f === 'R1') return '#f-T';
   return KEY_NAMES['#f-' + f] ? '#f-' + f : null;
 }
 

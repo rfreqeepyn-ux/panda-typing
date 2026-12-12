@@ -141,6 +141,13 @@ const CHAPTERS = [
   },
 ];
 
+// 자유 점검은 40단계 진도와 별개다. 매번 같은 100자를 묶음 단위로 섞는다.
+const CHECKUP = {
+  id: 'checkup', num: 'F8', title: '종합 점검', kind: 'checkup',
+  chapter: { id: 'checkup', img: 'panda-stand' },
+  groups: "(cat) [dog] {fox} <sun> 'A' \"B\" `C` 1+2=3 4*5 6/7 8-9 $0% #r w_x @me x\\y|z Hi! Y? j&p a,b. k:l; q^v~".split(' '),
+};
+
 const ALL_LESSONS = [];
 for (const ch of CHAPTERS) {
   ch.lessons.forEach((l, i) => {
@@ -163,6 +170,7 @@ function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1))
 
 /* 연습할 글자열 만들기 */
 function buildLessonText(lesson) {
+  if (lesson === CHECKUP) return shuffle(lesson.groups).join(' ');
   if (lesson.kind === 'sequence') return lesson.text;
   if (lesson.kind === 'words') {
     const list = lesson.list === 'long' ? WORDS_LONG : lesson.list === 'caps' ? WORDS_CAPS : WORDS_EASY;

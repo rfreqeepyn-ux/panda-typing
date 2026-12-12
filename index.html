@@ -7,7 +7,7 @@
   <meta name="description" content="F와 J부터 특수문자, 줄바꿈과 들여쓰기까지. 판다와 함께 한 글자씩 익히는 영어 타자 연습">
   <link rel="icon" href="img/logo.svg">
   <link rel="preload" as="font" type="font/woff2" href="fonts/Jua.woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 
@@ -59,6 +59,10 @@
     </div>
   </div>
   <div class="chapters" id="chapters"></div>
+  <button id="btn-checkup">
+    <span><strong>종합 점검 <kbd>F8</kbd></strong><small>영문과 숫자, 특수문자 32개를 섞은 100자를 도움 없이 쳐 보세요.</small></span>
+    <span id="checkup-best"></span><span aria-hidden="true">→</span>
+  </button>
   <p class="key-help">숫자 키 1~9로 코스를 고르고 한 번 더 눌러 단계를 선택해요. 0은 키보드 탐험이에요.</p>
   <footer class="footer">
     <img src="img/panda-back.png" alt="" class="footer-panda">
@@ -101,6 +105,13 @@
       </div>
     </div>
     <div class="set-group">
+      <span class="set-label">Space 누를 손</span>
+      <div class="seg" data-setting="thumb">
+        <button data-value="L1">좌 엄지</button>
+        <button data-value="R1">우 엄지</button>
+      </div>
+    </div>
+    <div class="set-group">
       <span class="set-label">효과음</span>
       <div class="seg" data-setting="sfx">
         <button data-value="on">켜기</button>
@@ -109,7 +120,8 @@
     </div>
   </div>
   <div id="hero-bubble" aria-live="polite"></div>
-  <p>한글 입력 상태에서도 영문 자판 위치로 연습할 수 있어요.</p>
+  <p>좌는 왼손, 우는 오른손이에요. 소지는 새끼손가락을 뜻해요.</p>
+  <p>손 안내와 다음 글자를 함께 켜면 손가락을 먼저 말하고, 입력을 잠시 멈추면 글자도 읽어 줘요.</p>
 </dialog>
 
 <!-- ============ 연습 화면 ============ -->
@@ -151,6 +163,7 @@
     <div class="history" id="history"></div>
   </div>
 
+  <p class="checkup-note">가운뎃점은 빈칸이에요. 첫 입력부터 시간을 재고, 틀린 글자는 다시 입력해요.</p>
   <div class="play-main">
     <div class="target-card card" id="target-card">
       <div class="tc-label" id="tc-label">이번 글자</div>
@@ -181,11 +194,13 @@
     <h2 id="res-title">완벽해!</h2>
     <div class="stars" id="res-stars"></div>
     <div class="result-stats">
-      <div><span>타수</span><b id="res-cpm">0</b></div>
+      <div><span>WPM</span><b id="res-wpm">0</b></div>
+      <div><span>분당 타수</span><b id="res-cpm">0</b></div>
       <div><span>정확도</span><b id="res-acc">0%</b></div>
       <div><span>시간</span><b id="res-time">0:00</b></div>
       <div><span>틀린 횟수</span><b id="res-wrong">0</b></div>
     </div>
+    <div class="speed-guide"></div>
     <div class="result-new" id="res-new">🎉 최고 기록!</div>
     <pre id="res-lines" hidden></pre>
     <div id="res-bubble"></div>
@@ -205,10 +220,10 @@
   </div>
 </div>
 
-<script src="js/keys.js?v=20"></script>
-<script src="js/lessons.js?v=20"></script>
-<script src="js/audio.js?v=20"></script>
+<script src="js/keys.js?v=22"></script>
+<script src="js/lessons.js?v=22"></script>
+<script src="js/audio.js?v=22"></script>
 <script src="js/panda.js?v=20"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>

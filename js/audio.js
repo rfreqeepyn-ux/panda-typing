@@ -1,16 +1,16 @@
-/* 소리: 키 이름 음성(미리 만든 wav) + 효과음(Web Audio로 합성).
-   wav를 못 읽으면 브라우저 음성합성(speechSynthesis)으로 대신 읽는다. */
+/* 키 이름, 손가락 녹음, 효과음. 녹음이 없으면 브라우저 음성합성을 사용한다. */
 'use strict';
 
 const Sound = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
   let voiceGain = null, sfxGain = null;
-  const buffers = { ko: new Map(), en: new Map() };
-  const loadState = { ko: null, en: null }; // null | Promise
-  const failed = { ko: false, en: false };
-  let current = null;
+  const clips = { ko: new Map(), en: new Map() };
+  const loads = {};
   let lang = 'ko';
+  let current = null;
+  let pending = [];
+  let timer;
 
   function ensureCtx() {
     if (ctx || !AC) return ctx;
@@ -22,88 +22,123 @@ const Sound = (() => {
     return ctx;
   }
 
-  async function fetchOne(l, id) {
-    const res = await fetch(`audio/${l}/${id}.wav`);
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.arrayBuffer();
-    const buf = await new Promise((ok, bad) => {
-      const p = ctx.decodeAudioData(data, ok, bad);
-      if (p && p.then) p.then(ok, bad);
-    });
-    buffers[l].set(id, buf);
-  }
-
-  function load(l) {
-    if (loadState[l]) return loadState[l];
-    if (!ensureCtx() || location.protocol === 'file:') { failed[l] = true; return Promise.resolve(); }
-    const ids = KEY_NAME_TABLE.map(r => r[1]);
-    // 자주 쓰는 글자부터
-    let i = 0, errors = 0;
-    const worker = async () => {
-      while (i < ids.length) {
-        const id = ids[i++];
-        try { await fetchOne(l, id); } catch (e) { errors++; }
-      }
-    };
-    loadState[l] = Promise.all(Array.from({ length: 6 }, worker)).then(() => {
-      if (errors > ids.length / 2) failed[l] = true;
-    });
-    return loadState[l];
-  }
-
   function unlock() {
     ensureCtx();
     if (ctx && ctx.state === 'suspended') ctx.resume();
   }
 
-  /* --- 브라우저 음성합성 (예비) --- */
-  let ttsVoices = [];
-  function refreshVoices() { if (window.speechSynthesis) ttsVoices = speechSynthesis.getVoices(); }
-  if (window.speechSynthesis) {
-    refreshVoices();
-    speechSynthesis.onvoiceschanged = refreshVoices;
+  async function fetchOne(l, id) {
+    const version = id.startsWith('f-') ? '?v=22' : '';
+    const res = await fetch(`audio/${l}/${id}.wav${version}`);
+    if (!res.ok) throw new Error(res.status);
+    return ctx.decodeAudioData(await res.arrayBuffer());
   }
-  function ttsSpeak(texts, l) {
-    if (!window.speechSynthesis) return;
-    const v = ttsVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(l));
-    speechSynthesis.cancel();
-    for (const text of texts) {
-      const u = new SpeechSynthesisUtterance(text);
-      if (v) u.voice = v;
-      u.lang = l === 'ko' ? 'ko-KR' : 'en-US';
-      u.rate = 1.1;
-      speechSynthesis.speak(u);
+
+  // 미리 읽는 중에 같은 안내를 요청해도 다운로드는 한 번만 한다.
+  function clip(l, id) {
+    const cache = clips[l];
+    if (!cache.has(id)) {
+      const promise = fetchOne(l, id).catch(() => {
+        cache.delete(id);
+        return null;
+      });
+      cache.set(id, promise);
+    }
+    return cache.get(id);
+  }
+
+  function load(l) {
+    if (loads[l]) return loads[l];
+    if (!ensureCtx() || location.protocol === 'file:') return Promise.resolve();
+    const ids = [...new Set(['f-l2', 'f-r2', 'f', 'j', 'f-r1', 'f-l1', ...KEY_NAME_TABLE.map(r => r[1])])];
+    let i = 0;
+    const worker = async () => {
+      while (i < ids.length) await clip(l, ids[i++]);
+    };
+    loads[l] = Promise.all(Array.from({ length: 6 }, worker));
+    return loads[l];
+  }
+
+  function clearPending() {
+    clearTimeout(timer);
+    pending = [];
+  }
+
+  // 연습 종료, 음성 끄기 등 명시적인 중단에서만 현재 단어를 멈춘다.
+  function stop() {
+    clearPending();
+    const player = current;
+    current = null;
+    if (!player) return;
+    if (player.stop) player.stop();
+    else window.speechSynthesis.cancel();
+  }
+
+  function play(player) {
+    current = player;
+    function done() {
+      if (current !== player) return;
+      current = null;
+      pump();
+    }
+    if (player.start) {
+      player.onended = done;
+      player.start();
+    } else {
+      player.onend = player.onerror = done;
+      window.speechSynthesis.speak(player);
     }
   }
 
-  function stopCurrent() {
-    for (const src of current || []) { try { src.stop(); } catch (e) {} }
-    current = null;
-  }
-
-  /* 글자(또는 'Enter' 같은 키 이름, '#good' 같은 말)를 읽는다.
-     배열을 주면 차례대로 이어서 읽는다. 새로 읽으면 앞의 말은 끊는다. */
-  function say(keys) {
-    const list = (Array.isArray(keys) ? keys : [keys]).map(k => KEY_NAMES[k]).filter(Boolean);
-    if (!list.length) return;
-    unlock();
-    stopCurrent();
-    if (window.speechSynthesis) speechSynthesis.cancel();
-    const bufs = list.map(info => buffers[lang].get(info.id));
-    if (ctx && bufs.every(Boolean)) {
-      let t = ctx.currentTime + 0.01;
-      current = bufs.map(buf => {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(voiceGain);
-        src.start(t);
-        t += buf.duration + 0.06;
-        return src;
-      });
+  async function pump() {
+    if (current || !pending.length) return;
+    const item = pending[0];
+    const delay = item.after - performance.now();
+    if (delay > 1) {
+      timer = setTimeout(pump, delay);
       return;
     }
-    // 아직 못 불러왔거나 실패 → 브라우저 음성으로
-    ttsSpeak(list.map(info => lang === 'ko' ? info.ko : info.en), lang);
+    let buffer;
+    if (ctx && location.protocol !== 'file:') {
+      // 첫 입력 때 네트워크가 늦어도 다음 키 입력은 바로 처리한다.
+      let timeout;
+      buffer = await Promise.race([
+        clip(lang, item.info.id),
+        new Promise(resolve => { timeout = setTimeout(resolve, 400); }),
+      ]);
+      clearTimeout(timeout);
+      if (item !== pending[0]) return;
+    }
+    pending.shift();
+    if (buffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(voiceGain);
+      play(src);
+    } else if (window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(item.info[lang]);
+      u.lang = lang === 'ko' ? 'ko-KR' : 'en-US';
+      u.voice = speechSynthesis.getVoices().find(v => v.lang?.toLowerCase().startsWith(lang)) || null;
+      u.rate = 1.15;
+      play(u);
+    } else {
+      pump();
+    }
+  }
+
+  // 이미 시작한 한 단어는 끝까지 읽고, 이후에는 가장 최근 입력의 안내만 남긴다.
+  // 손 안내를 먼저 읽을 때 20 WPM(600ms/타)에서 다음 입력이 오면 글자 이름은 생략한다.
+  function say(keys, deferName = false) {
+    unlock();
+    clearPending();
+    const now = performance.now();
+    for (const key of Array.isArray(keys) ? keys : [keys]) {
+      const info = KEY_NAMES[key];
+      if (!info) continue;
+      const wait = deferName && !key.startsWith('#f-') ? 700 : 0;
+      pending.push({ info, after: now + wait });
+    }
+    pump();
   }
 
   /* --- 효과음 --- */
@@ -144,11 +179,6 @@ const Sound = (() => {
   return {
     setLang(l) { lang = l; load(l); },
     getLang() { return lang; },
-    load, unlock, say, sfx,
-    stop() {
-      stopCurrent();
-      if (window.speechSynthesis) speechSynthesis.cancel();
-    },
-    isReady(l = lang) { return buffers[l].size > 0; },
+    load, unlock, say, sfx, stop, clearPending,
   };
 })();

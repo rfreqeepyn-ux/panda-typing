@@ -9,7 +9,7 @@
 
   /* ---------- 저장 ---------- */
   const SAVE_KEY = 'pandaTyping.v1';
-  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'next', lang: 'ko', sfx: 'on', hand: 'on', guide: 'on' } };
+  const DEFAULTS = { stars: {}, best: {}, last: null, settings: { voice: 'next', lang: 'ko', sfx: 'on', hand: 'on', thumb: 'R1', guide: 'on' } };
   let data = (() => {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -21,6 +21,8 @@
   })();
   const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 무시 */ } };
   const S = () => data.settings;
+  // Space 키에는 어느 손으로 눌렀는지 정보가 없어 사용자가 고른 엄지를 안내한다.
+  const guidedFinger = f => f === 'T' ? (S().thumb === 'L1' ? 'L1' : 'R1') : f;
 
   const IDLE_LINES = ['천천히, 정확하게!', '키보드를 봐도 괜찮아요!', '잘하고 있어!', '손가락은 기본 자리로!', '할 수 있어!'];
   const FINGER_COLOR = { L5: '--c5', R5: '--c5', L4: '--c4', R4: '--c4', L3: '--c3', R3: '--c3', L2: '--c2l', R2: '--c2r', L1: '--c1', R1: '--c1', T: '--c1' };
@@ -120,6 +122,8 @@
     const box = $('#chapters');
     box.replaceChildren();
     const rec = recommendedLesson();
+    const best = data.best[CHECKUP.id];
+    $('#checkup-best').textContent = best ? `최고 ${best.cpm / 5} WPM` : '30 WPM 초과 도전';
     const done = ALL_LESSONS.filter(l => data.stars[l.id]).length;
     $('#course-progress').textContent = `${done} / ${ALL_LESSONS.length}단계 완료`;
     CHAPTERS.forEach((ch, i) => {
@@ -166,7 +170,11 @@
   function renderSettings() {
     $$('.seg').forEach(seg => {
       const key = seg.dataset.setting;
-      $$('button', seg).forEach(b => b.classList.toggle('on', b.dataset.value === S()[key]));
+      $$('button', seg).forEach(b => {
+        const selected = b.dataset.value === S()[key];
+        b.classList.toggle('on', selected);
+        b.setAttribute('aria-pressed', String(selected));
+      });
     });
     const guide = S().guide === 'on';
     $('#play').classList.toggle('no-guide', !guide);
@@ -182,7 +190,7 @@
   }
 
   function setSetting(key, value) {
-    if (key === 'voice' || key === 'hand' || key === 'lang') Sound.stop();
+    if (['voice', 'hand', 'lang', 'thumb'].includes(key)) Sound.stop();
     S()[key] = value;
     save();
     renderSettings();
@@ -197,10 +205,11 @@
   function sampleVoice(key) {
     const ch = mode === 'practice' && run ? run.text[run.pos] : 'a';
     if ((key === 'voice' || key === 'lang') && S().voice !== 'off') return talk([ch]);
+    if (key === 'thumb' && S().hand === 'on') return talk([fingerVoiceKey(guidedFinger('T'))]);
     if (key === 'hand' && S().hand === 'on') {
       const fi = fingerForChar(ch);
       if (run && fi) run.lastFinger = fi.finger;
-      return talk([fi && fingerVoiceKey(fi.finger)]);
+      return talk([fi && fingerVoiceKey(guidedFinger(fi.finger))]);
     }
     return '';
   }
@@ -248,6 +257,7 @@
     }
   });
   $('#btn-explore').addEventListener('click', startExplore);
+  $('#btn-checkup').addEventListener('click', () => startLesson(CHECKUP));
   $('#btn-back').addEventListener('click', goHome);
 
   /* ---------- 판다 친구 ---------- */
@@ -266,28 +276,34 @@
   }
 
   /* ---------- 목소리 + 말풍선 ----------
-     talk(['a', '#f-L5']) → "에이", "왼손 새끼손가락"을 이어서 읽고,
+     talk(['#f-L2', 'f']) → "좌 집게", "에프"를 이어서 읽고,
      판다 말풍선에 넣을 글을 돌려준다. null은 건너뛴다. */
   function speechHTML(keys) {
     return keys.map(k => k.startsWith('#f-')
       ? `<span class="say-hand">✋ ${esc(nameOf(k))}</span>`
       : `<span class="say-word">“${esc(nameOf(k))}”</span>`).join('<br>');
   }
-  function talk(keys) {
+  function talk(keys, deferName = false) {
     keys = keys.filter(k => k && KEY_NAMES[k]);
     if (!keys.length) return '';
-    Sound.say(keys);
+    Sound.say(keys, deferName);
     return speechHTML(keys);
   }
-  /* 다음에 칠 글자의 손가락 말 (손 알려주기가 켜져 있을 때).
-     같은 손가락이 이어지거나 스페이스면 말하지 않는다. force면 항상. */
+  function speakTarget(target, pressed, hand) {
+    const voice = S().voice;
+    if (voice === 'pressed') return talk([pressed, hand]);
+    const next = voice === 'next' ? target : null;
+    return talk([hand, next], S().hand === 'on');
+  }
+
+  // 손가락이 바뀔 때, 첫 글자와 오타 때 안내한다.
   function handHint(ch, force) {
     if (S().hand !== 'on' || !run) return null;
     const fi = fingerForChar(ch);
     if (!fi || !fi.finger) return null;
-    if (!force && (fi.finger === 'T' || fi.finger === run.lastFinger)) return null;
-    if (fi.finger !== 'T') run.lastFinger = fi.finger;
-    return fingerVoiceKey(fi.finger);
+    if (!force && fi.finger === run.lastFinger) return null;
+    run.lastFinger = fi.finger;
+    return fingerVoiceKey(guidedFinger(fi.finger));
   }
   function setBuddy(state, msg) {
     const img = $('#buddy-img');
@@ -339,7 +355,7 @@
     $('#course').close();
     clearCourseLink();
     mode = 'practice';
-    data.last = lesson.id;
+    if (lesson !== CHECKUP) data.last = lesson.id;
     save();
     run = {
       lesson, text: buildLessonText(lesson), pos: 0,
@@ -348,6 +364,7 @@
     };
     const play = $('#play');
     play.dataset.mode = 'practice';
+    play.classList.toggle('checkup', lesson === CHECKUP);
     $('#lesson-num').textContent = lesson.num;
     $('#lesson-name').textContent = lesson.title;
     buddyIdle = `img/${lesson.chapter.img}.png`;
@@ -363,13 +380,14 @@
     updateTrack();
     hideModal();
     showScreen('play');
+    if (lesson === CHECKUP) return;
     setBuddy('idle', '천천히 한 글자씩!');
     const r = run;
     setTimeout(() => {
-      if (run !== r || r.pos !== 0) return;
-      const html = talk([S().voice === 'next' ? r.text[0] : null, handHint(r.text[0], true)]);
+      if (run !== r || r.start) return;
+      const html = speakTarget(r.text[0], null, handHint(r.text[0], true));
       if (html) say(html);
-    }, 250);
+    }, 80);
   }
 
   function renderText() {
@@ -421,7 +439,7 @@
 
   function instruction(ch) {
     if (EDIT_KEYS[ch]) return EDIT_KEYS[ch].tip;
-    if (ch === ' ') return '엄지로 맨 아래 긴 Space 키를 한 번 눌러 한 칸 띄우세요.';
+    if (ch === ' ') return `<b>${FINGER_INFO[guidedFinger('T')].hand} 엄지</b>로 맨 아래 긴 Space 키를 한 번 누르세요.`;
     const fi = fingerForChar(ch);
     const label = esc(keyCapLabel(fi.code));
     if (fi.shift) {
@@ -441,7 +459,7 @@
   }
 
   function fingerHTML(f) {
-    if (f === 'T') return `<span class="fdot" style="background:var(--c1)"></span>엄지손가락`;
+    f = guidedFinger(f);
     const fi = FINGER_INFO[f];
     return `<span class="fdot" style="background:var(${FINGER_COLOR[f]})"></span>${fi.hand} ${fi.name}`;
   }
@@ -467,6 +485,10 @@
   }
 
   function updateTarget() {
+    if (run.lesson === CHECKUP) {
+      $('#play-tip').textContent = '영문 · 숫자 · 특수문자 32개를 섞어 30 WPM을 넘겨 보세요.';
+      return;
+    }
     const ch = run.text[run.pos];
     $('#tc-label').textContent = EDIT_KEYS[ch] || ch === ' ' ? '이번 키' : '이번 글자';
     const c = $('#tc-char');
@@ -487,7 +509,7 @@
     // Shift는 어느 쪽이든 괜찮으니 양쪽 다 표시
     if (fi.shift) { keyEls.ShiftLeft.classList.add('target-shift'); keyEls.ShiftRight.classList.add('target-shift'); }
     const otherPinky = fi.finger.startsWith('R') ? 'L5' : 'R5';
-    setFingers(fi.finger === 'T' ? ['L1', 'R1'] : [fi.finger], fi.shift ? [otherPinky] : []);
+    setFingers([guidedFinger(fi.finger)], fi.shift ? [otherPinky] : []);
   }
 
   function flashKey(code, ok) {
@@ -531,8 +553,11 @@
   function typeChar(ch, code) {
     if (!run || run.pos >= run.text.length) return;
     const expect = run.text[run.pos];
-    if (!run.start) { run.start = performance.now(); }
     const ok = ch === expect;
+    if (!run.start) {
+      run.start = performance.now();
+      run.firstCorrect = ok;
+    }
     flashKey(code, ok);
     const voice = S().voice, sfxOn = S().sfx === 'on';
     if (ok) {
@@ -543,14 +568,20 @@
       run.pos++;
       restart($('#walker'), 'hop');
       if (run.pos >= run.text.length) {
-        if (voice === 'pressed') Sound.say(ch);
+        Sound.clearPending();
+        if (voice === 'pressed' && run.lesson !== CHECKUP) Sound.say(ch);
         markCurrent(); updateTrack(); finish();
         return;
       }
       markCurrent();
       updateTarget();
       const next = run.text[run.pos];
-      const html = talk([voice === 'pressed' ? ch : voice === 'next' ? next : null, handHint(next)]);
+      if (run.lesson === CHECKUP) {
+        updateStats();
+        updateTrack();
+        return;
+      }
+      const html = speakTarget(next, ch, handHint(next));
       if (run.streak === 4 || run.streak % 10 === 0) {
         Panda.play($('#buddy .actor'), run.streak === 4 ? 'stand' : 'flip');
         if (sfxOn) Sound.sfx('combo');
@@ -566,13 +597,13 @@
       run.miss.add(run.pos);
       if (sfxOn) Sound.sfx('bad');
       // 틀리면 칠 글자의 손가락은 꼭 다시 말해 준다
-      const hand = handHint(expect, true);
-      talk([voice === 'pressed' ? ch : voice === 'next' ? expect : null, hand]);
+      const hand = run.lesson === CHECKUP ? null : handHint(expect, true);
+      if (run.lesson !== CHECKUP) speakTarget(expect, ch, hand);
       const cur = run.els[run.pos] || $('.caret');
       cur.classList.add('miss');
       restart(cur, 'miss-now');
       setTimeout(() => cur.classList.remove('miss-now'), 420);
-      setBuddy('oops', oopsMessage(ch, expect) + (hand ? '<br>' + speechHTML([hand]) : ''));
+      if (run.lesson !== CHECKUP) setBuddy('oops', oopsMessage(ch, expect) + (hand ? '<br>' + speechHTML([hand]) : ''));
     }
     updateStats();
     updateTrack();
@@ -584,27 +615,33 @@
     run.end = performance.now();
     updateStats();
     const secs = Math.max(1, elapsed());
-    const cpm = Math.round(run.correct / secs * 60);
+    // 첫 입력으로 시계를 시작하므로 그 순간의 정타는 시간 구간에 포함하지 않는다.
+    const cpm = Math.round((run.correct - Number(run.firstCorrect)) * 60 / secs);
     const acc = accOf(run);
     const stars = acc >= 95 ? 3 : acc >= 85 ? 2 : 1;
     const id = run.lesson.id;
     const prevStars = data.stars[id] || 0;
     const prev = data.best[id];
-    const isBest = !!prev && (stars > prevStars || (stars >= prevStars && cpm > prev.cpm));
+    const checkup = run.lesson === CHECKUP;
+    const isBest = !!prev && (checkup ? cpm > prev.cpm :
+      stars > prevStars || (stars === prevStars && cpm > prev.cpm));
     if (!prev || isBest) data.best[id] = { cpm, acc };
-    data.stars[id] = Math.max(prevStars, stars);
+    if (!checkup) data.stars[id] = Math.max(prevStars, stars);
     save();
 
     $('#res-img').src = stars === 3 ? 'img/panda-cheer.png' : stars === 2 ? 'img/panda-wave.png' : 'img/panda-think.png';
     $('#res-title').textContent = acc === 100 ? '완벽해요!' : '끝까지 해냈어요!';
     $('#res-stars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'got' : ''}">★</span>`).join('');
     $('#res-cpm').textContent = cpm;
+    $('#res-wpm').textContent = cpm / 5;
+    $('.speed-guide').textContent = checkup
+      ? '종합 점검 목표 · 30 WPM 초과 (분당 150타 초과)'
+      : '분당 타수 ÷ 5 = WPM · 분당 100타는 20 WPM이에요.';
     $('#res-acc').textContent = acc + '%';
     $('#res-time').textContent = fmtTime(secs);
     $('#res-wrong').textContent = run.wrong;
     $('#res-new').classList.toggle('show', isBest);
-    const idx = ALL_LESSONS.indexOf(run.lesson);
-    const next = ALL_LESSONS[idx + 1];
+    const next = followingLesson();
     $('#res-next').innerHTML = next ? '다음 단계 ▶ <small>Enter</small>' : '처음으로 ▶ <small>Enter</small>';
     $('#result').classList.add('show');
     $('#play').inert = true;
@@ -616,7 +653,13 @@
     preview.hidden = run.lesson.chapter.id !== 'lines';
     preview.textContent = preview.hidden ? '' : run.text;
     $('#res-bubble').textContent = next ? '다음 연습 · ' + next.title : '마지막 단계까지 마쳤어요!';
-    if (S().voice !== 'off') {
+    if (checkup) {
+      const passed = cpm > 150;
+      $('#res-title').textContent = passed ? '30 WPM을 넘겼어요!' : '100자를 완성했어요!';
+      $('#res-bubble').textContent = passed ? '이제 타자 연습을 마치고 실제 글을 써 봐요.' :
+        cpm >= 100 ? '20 WPM 달성! 다음 목표는 30 WPM 초과예요.' : '한 번에 한 글자씩, 20 WPM을 향해 가요.';
+    }
+    if (S().voice !== 'off' && !checkup) {
       const r = run;
       setTimeout(() => {
         if (run !== r || !$('#result').classList.contains('show')) return;
@@ -633,9 +676,12 @@
     $('#result').classList.remove('show');
     $$('.confetti').forEach(piece => piece.remove());
   }
+  function followingLesson() {
+    if (!run || run.lesson === CHECKUP) return null;
+    return ALL_LESSONS[ALL_LESSONS.indexOf(run.lesson) + 1];
+  }
   function nextLesson() {
-    if (!run) return goHome();
-    const next = ALL_LESSONS[ALL_LESSONS.indexOf(run.lesson) + 1];
+    const next = followingLesson();
     if (next) startLesson(next); else goHome();
   }
   $('#res-retry').addEventListener('click', () => run && startLesson(run.lesson));
@@ -680,6 +726,7 @@
     $('#course').close();
     mode = 'explore';
     run = null;
+    $('#play').classList.remove('checkup');
     $('#play').dataset.mode = 'explore';
     $('#lesson-num').textContent = '0';
     $('#lesson-name').textContent = '키보드 탐험';
@@ -716,10 +763,10 @@
     $('#tc-how').innerHTML = how || '&nbsp;';
     $$('.key.explored, .key.target-shift').forEach(x => x.classList.remove('explored', 'target-shift'));
     if (keyEls[code]) keyEls[code].classList.add('explored');
-    setFingers(k && k.f ? (k.f === 'T' ? ['L1', 'R1'] : [k.f]) : []);
+    setFingers(k && k.f ? [guidedFinger(k.f)] : []);
     if (shifted) { keyEls.ShiftLeft.classList.add('target-shift'); keyEls.ShiftRight.classList.add('target-shift'); }
-    const hand = S().hand === 'on' && k && k.f ? fingerVoiceKey(k.f) : null;
-    talk([S().voice !== 'off' ? name : null, hand]);
+    const hand = S().hand === 'on' && k && k.f ? fingerVoiceKey(guidedFinger(k.f)) : null;
+    talk([hand, S().voice !== 'off' ? name : null], !!hand);
     if (S().sfx === 'on' && S().voice === 'off') Sound.sfx('click');
 
     history.push(display === '␣' ? 'space' : display);
@@ -787,6 +834,9 @@
           const i = list.indexOf(document.activeElement);
           list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus();
         }
+      } else if (e.key === 'F8') {
+        e.preventDefault();
+        startLesson(CHECKUP);
       } else if (digit !== null) {
         e.preventDefault();
         if (digit === 0) startExplore();
@@ -797,7 +847,7 @@
       }
       return;
     }
-    if (mode === 'practice' && e.key === 'F2' && !e.repeat) {
+    if (mode === 'practice' && run.lesson !== CHECKUP && e.key === 'F2' && !e.repeat) {
       e.preventDefault();
       $('#toggle-guide').click();
       return;
@@ -878,7 +928,7 @@
 
   // 수업 자료의 링크로 열면 코스 목록부터 표시한다.
   function clearCourseLink() {
-    if (/^#course-[0-9]$/.test(location.hash)) {
+    if (/^#(course-[0-9]|checkup)$/.test(location.hash)) {
       window.history.replaceState(null, '', location.pathname + location.search);
     }
   }
@@ -887,9 +937,10 @@
   });
   function followLink() {
     const route = location.hash.match(/^#course-([0-9])$/);
-    if (!route) return;
+    if (!route && location.hash !== '#checkup') return;
     $('dialog[open]')?.close();
     if (mode !== 'home') goHome(false);
+    if (!route) return startLesson(CHECKUP);
     const number = Number(route[1]);
     if (number === 0) startExplore();
     else openChapter(CHAPTERS[number - 1]);
